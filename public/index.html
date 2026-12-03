@@ -254,6 +254,17 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .toolbar{padding:14px;border-radius:var(--radius);display:flex;flex-direction:column;gap:12px;margin-bottom:14px}
 .search{display:flex;align-items:center;gap:10px;background:var(--card-2);border:1px solid var(--line);border-radius:12px;padding:0 12px;height:42px}
 .search svg{width:16px;height:16px;color:var(--ink-3);flex:none}
+.search-row{display:flex;gap:8px}
+.search-row .search{flex:1;min-width:0}
+.fl-toggle{display:none;position:relative;flex:none;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card-2);color:var(--ink-2);place-items:center;padding:0}
+.fl-toggle svg{width:18px;height:18px}
+.fl-toggle[aria-expanded="true"]{background:var(--ink);color:var(--card);border-color:transparent}
+.fl-toggle i{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--citrus);color:var(--citrus-ink);font:700 10.5px/17px var(--numfont);font-style:normal}
+@media (max-width:640px){
+  .fl-toggle{display:grid}
+  .toolbar{padding:10px;gap:10px}
+  .toolbar:not(.open)>.filters,.toolbar:not(.open)>.presets{display:none}
+}
 .search input{border:0;background:transparent;outline:none;flex:1;min-width:0;height:100%}
 .filters{display:flex;flex-wrap:wrap;gap:8px}
 .filters select,.filters input,.field input,.yen-in{height:38px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 10px;min-width:0}
@@ -303,8 +314,8 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .savebar span{color:var(--ink-3);font-size:12.5px}
 
 /* Sheet */
-.scrim{position:fixed;inset:0;z-index:40;background:rgba(8,16,12,.38);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px}
-.sheet{width:min(480px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:20px 22px 22px;box-shadow:0 30px 80px -20px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:14px;animation:rise .22s cubic-bezier(.2,.8,.2,1)}
+.scrim{position:fixed;inset:0;z-index:40;overscroll-behavior:contain;background:rgba(8,16,12,.38);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px}
+.sheet{width:min(480px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:20px 22px 22px;box-shadow:0 30px 80px -20px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain;animation:rise .22s cubic-bezier(.2,.8,.2,1)}
 .cd-sheet{gap:0}
 .cd-hero{position:relative;display:flex;flex-direction:column;align-items:center;padding:6px 0 4px}
 .cd-hero::before{content:"";position:absolute;left:50%;top:18%;width:70%;height:55%;transform:translateX(-50%);background:var(--glow);filter:blur(46px);opacity:.38;border-radius:50%;pointer-events:none}
@@ -338,7 +349,7 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 [data-card]{cursor:pointer}
 [data-card]:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:12px}
 .m-item[data-card],.m-row[data-card]{border-radius:12px}
-@media (hover:hover){.m-row[data-card]:hover .cc,.m-item[data-card]:hover .cc{transform:translateY(-2px)}.m-row .cc,.m-item .cc{transition:transform .2s}}
+@media (hover:hover){.m-row[data-card]:hover .cc,.m-item[data-card]:hover .cc{transform:translate3d(0,-2px,0)}.m-row .cc,.m-item .cc{transition:transform .2s cubic-bezier(.2,.8,.2,1)}}
 @media (max-width:640px){.cd-facts div{padding:0 10px}.cd-facts dd{font-size:16px}}
 @keyframes rise{from{transform:translateY(16px);opacity:.4}to{transform:none;opacity:1}}
 .grab{display:none;width:40px;height:5px;border-radius:5px;background:var(--line-2);margin:-8px auto 0}
@@ -397,7 +408,7 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
   .filters select,.filters label.date{flex:1 1 calc(50% - 8px)}
   .filters label.date input{flex:1}
   .scrim{align-items:flex-end;padding:0}
-  .sheet{border-radius:26px 26px 0 0;max-height:92vh;padding:18px max(18px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}
+  .sheet{border-radius:26px 26px 0 0;max-height:92vh;max-height:92dvh;padding:18px max(18px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px))}
   .grab{display:block}
   .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;gap:6px;align-items:center;padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-top:1px solid var(--line)}
   .tabbar .tb{flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px;font-size:11px;font-weight:600;color:var(--ink-3)}
@@ -769,7 +780,9 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
 .m-stack .cc.front .bigl{font-size:10.5px;opacity:.8}
 .m-stack .cc.front .net,.m-stack .cc.front .mc{display:none}
 .m-stack .cc.front .chip,.m-stack .cc .nfc{display:none}
-@media (hover:hover){.m-stack .cc:not(.front):hover{transform:translateY(-6px)}}
+@media (hover:hover){.m-stack .cc:not(.front):hover{transform:translate3d(0,-6px,0)}}
+/* Cards that lift on hover get their own GPU layer up front, so the move doesn't repaint the grain texture and blend layers every frame */
+@media (hover:hover){.m-stack .cc:not(.front),.m-row[data-card] .cc,.m-item[data-card] .cc{will-change:transform;backface-visibility:hidden}}
 /* Share */
 .m-ribbon{display:flex;height:30px;border-radius:9px;overflow:hidden;gap:2px;margin-bottom:6px}
 .m-ribbon .cc{--r:0;aspect-ratio:auto;height:100%;flex:var(--f) 1 0;min-width:4px}
@@ -858,7 +871,8 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
 
     <section id="v-ledger" class="view" hidden>
       <div class="card toolbar">
-        <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search merchant, details or payment method" autocomplete="off"></div>
+        <div class="search-row"><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search merchant, details or payment method" autocomplete="off"></div>
+          <button type="button" class="fl-toggle" id="fl-toggle" aria-expanded="false" aria-label="Filters and tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><i id="fl-count" hidden></i></button></div>
         <div class="filters">
           <select id="fl-cat" aria-label="Category"><option value="">All categories</option></select>
           <select id="fl-method" aria-label="Payment method"><option value="">All payment methods</option></select>
@@ -1191,7 +1205,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.10';
+const BUILD = '2026-12-04.11';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -1659,6 +1673,18 @@ function renderUpcoming() {
     <div class="up-list">${list.slice(0, 4).map(x => `<button class="up" data-rule="${esc(x.r.id)}">${markHTML(x.r)}<span class="who"><b>${esc(x.r.merchant || 'Fixed cost')}</b><small class="num">${esc(dayLabel(x.d))}</small></span><span class="val num">${x.r.estimate ? '≈' : ''}${yen(x.r.amount)}<small>${inDays(x.d)}</small></span></button>`).join('')}</div>` : `<div class="empty"><b>Nothing scheduled</b>Add rent or subscriptions in Budgets and they show up here.</div>`}`;
 }
 
+/* ---------- background scroll lock while a sheet is open ---------- */
+// iOS Safari ignores overflow:hidden on body and scrolls the page behind a sheet whose
+// content doesn't overflow, so pin the body in place and restore the scroll on close.
+const SL = { y: 0, on: false };
+function syncScrollLock() {
+  const open = [...document.querySelectorAll('.scrim')].some(x => !x.hidden);
+  if (open === SL.on) return; SL.on = open;
+  const b = document.body.style;
+  if (open) { SL.y = scrollY; Object.assign(b, { position: 'fixed', top: -SL.y + 'px', left: '0', right: '0', width: '100%' }); }
+  else { Object.assign(b, { position: '', top: '', left: '', right: '', width: '' }); scrollTo(0, SL.y); }
+}
+
 /* ---------- year heatmap ---------- */
 const IRIS = '#8B80FF';
 function renderHeat() {
@@ -1695,6 +1721,8 @@ function renderHeat() {
   const sc = el.querySelector('.h-scroll'), gap = 4;
   const c = Math.floor((sc.clientWidth - 40 - (weeks - 1) * gap) / weeks);
   el.style.setProperty('--hc', Math.max(11, Math.min(c, 20)) + 'px');
+  // On narrow screens the year overflows: start at today (the right end), not last year
+  sc.scrollLeft = sc.scrollWidth;
   if (S.editing_layout) applyLayout();
 }
 function showHeatTip(cell) {
@@ -1927,6 +1955,8 @@ function ledgerFiltered() {
 }
 function renderLedger() {
   const list = ledgerFiltered();
+  const nf = [$('#fl-cat').value, $('#fl-method').value, $('#fl-kind').value !== 'expense', $('#fl-from').value || $('#fl-to').value].filter(Boolean).length;
+  const fc = $('#fl-count'); fc.hidden = !nf; fc.textContent = nf;
   const total = sum(list.filter(isSpend)), xt = sum(list.filter(e => !isSpend(e)));
   $('#ledger-sum').innerHTML = `<span>${list.length} entr${list.length === 1 ? 'y' : 'ies'}${xt ? `, plus top-ups of <span class="num">${yen(xt)}</span> that don't count` : ''}</span><b class="num">${yen(total)}</b>`;
   if (!list.length) {
@@ -2213,8 +2243,10 @@ function bind() {
   };
   const scrubTo = clientX => { const i = idxAt(clientX); if (i !== null && i !== S.tipIndex) showTip(i); };
   const scrubStart = clientX => { clearTimeout(SC.t); SC.on = true; chart.classList.add('scrubbing'); scrubTo(clientX); };
-  const scrubEnd = () => { clearTimeout(SC.t); if (SC.on) { SC.on = false; SC.skipClick = true; chart.classList.remove('scrubbing'); hideTip(); } SC.id = null; };
+  // On lift the tip stays on the last bar, like a tap; tapping anywhere else dismisses it
+  const scrubEnd = () => { clearTimeout(SC.t); if (SC.on) { SC.on = false; SC.skipClick = true; chart.classList.remove('scrubbing'); } SC.id = null; };
   chart.addEventListener('pointerdown', ev => {
+    SC.tap = Date.now(); S.lastPointer = ev.pointerType;
     if (ev.pointerType === 'mouse' || !ev.isPrimary) return;
     SC.id = ev.pointerId; SC.x0 = ev.clientX; SC.y0 = ev.clientY; SC.skipClick = false;
     clearTimeout(SC.t); SC.t = setTimeout(() => { if (SC.id !== null) scrubStart(SC.x0); }, 220);
@@ -2231,8 +2263,10 @@ function bind() {
   chart.addEventListener('touchmove', ev => { if (SC.on) ev.preventDefault(); }, { passive: false });
   chart.addEventListener('contextmenu', ev => { if (SC.on || SC.id !== null) ev.preventDefault(); });
   chart.addEventListener('click', ev => { if (SC.skipClick) { SC.skipClick = false; return; } const h = ev.target.closest('.hit'); if (!h) return hideTip(); const i = +h.dataset.i; if (S.tipIndex === i && ev.pointerType !== 'mouse') hideTip(); else showTip(i); });
-  chart.addEventListener('focusin', ev => { const h = ev.target.closest('.hit'); if (h) showTip(+h.dataset.i); });
-  chart.addEventListener('focusout', () => hideTip());
+  // Keyboard focus opens the tip; a tap also focuses the bar (iOS), which must not pre-open it or the click would toggle it shut
+  chart.addEventListener('focusin', ev => { if (Date.now() - (SC.tap || 0) < 800) return; const h = ev.target.closest('.hit'); if (h) showTip(+h.dataset.i); });
+  // Taps are dismissed by tapping elsewhere (document pointerdown); only keyboard focus leaving closes it here
+  chart.addEventListener('focusout', ev => { if (S.lastPointer === 'touch' || Date.now() - (SC.tap || 0) < 800) return; if (!(ev.relatedTarget && chart.contains(ev.relatedTarget))) hideTip(); });
   document.addEventListener('pointerdown', ev => { if (!ev.target.closest('#chart')) hideTipSafe(); if (!ev.target.closest('.ccol')) hideCatTip(); if (!ev.target.closest('.hd')) hideHeatTip(); });
   // Customize mode
   $('#customize').addEventListener('click', () => { S.editing_layout = !S.editing_layout; hideTipSafe(); hideCatTip(); applyLayout(); drawChartSoon(); });
@@ -2241,7 +2275,7 @@ function bind() {
     const mv = ev.target.closest('[data-move]'); if (mv) { moveTile(mv.dataset.id, +mv.dataset.move); return; }
     const hd = ev.target.closest('[data-hide]'); if (hd) { S.layout.hidden.push(hd.dataset.hide); saveLayout(); applyLayout(); drawChartSoon(); return; }
     const sh = ev.target.closest('[data-show]'); if (sh) { const id = sh.dataset.show; S.layout.hidden = S.layout.hidden.filter(x => x !== id); S.layout.order = S.layout.order.filter(x => x !== id).concat(id); saveLayout(); applyLayout(); drawChartSoon(); return; }
-    const sz = ev.target.closest('[data-size]'); if (sz) { S.layout.sizes = S.layout.sizes || {}; const id = sz.dataset.id; if (S.layout.sizes[id] === sz.dataset.size) delete S.layout.sizes[id]; else S.layout.sizes[id] = sz.dataset.size; saveLayout(); applyLayout(); drawChartSoon(); return; }
+    const sz = ev.target.closest('button[data-size]'); if (sz) { S.layout.sizes = S.layout.sizes || {}; const id = sz.dataset.id; if (S.layout.sizes[id] === sz.dataset.size) delete S.layout.sizes[id]; else S.layout.sizes[id] = sz.dataset.size; saveLayout(); applyLayout(); drawChartSoon(); return; }
     if (ev.target.closest('#layout-reset')) { S.layout = { order: TILES.map(t => t.id), hidden: [], sizes: {} }; saveLayout(); applyLayout(); drawChartSoon(); return; }
     const hc = ev.target.closest('[data-hcat]'); if (hc) { S.heatCat = hc.dataset.hcat || null; renderHeat(); }
   }, true);
@@ -2268,6 +2302,16 @@ function bind() {
   let rT; new ResizeObserver(() => { clearTimeout(rT); rT = setTimeout(() => { if (S.view === 'overview') drawChart(); }, 60); }).observe(chart);
 
   ['#q', '#fl-cat', '#fl-method', '#fl-kind'].forEach(s => $(s).addEventListener('input', renderLedger));
+  const mo = new MutationObserver(syncScrollLock);
+  document.querySelectorAll('.scrim').forEach(x => mo.observe(x, { attributes: true, attributeFilter: ['hidden'] }));
+  // Block page scroll gestures on the scrim itself and on a sheet that has nothing to scroll
+  document.querySelectorAll('.scrim').forEach(x => x.addEventListener('touchmove', ev => {
+    const sh = ev.target.closest('.sheet');
+    if (sh && sh.scrollHeight > sh.clientHeight + 1) return;
+    for (let n = ev.target; n && n !== sh; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return;
+    if (!ev.target.closest('input,select,textarea')) ev.preventDefault();
+  }, { passive: false }));
+  $('#fl-toggle').addEventListener('click', () => { const t = $('#v-ledger .toolbar'), o = !t.classList.contains('open'); t.classList.toggle('open', o); $('#fl-toggle').setAttribute('aria-expanded', String(o)); });
   ['#fl-from', '#fl-to'].forEach(s => $(s).addEventListener('input', () => { S.preset = ''; document.querySelectorAll('[data-preset]').forEach(b => b.setAttribute('aria-pressed', 'false')); renderLedger(); }));
   document.querySelectorAll('[data-preset]').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
   $('#export').addEventListener('click', exportCSV);
