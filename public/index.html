@@ -172,7 +172,10 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .wk button:hover:not(:disabled){background:var(--card);color:var(--ink)}
 .wk button:disabled{opacity:.3;cursor:default}
 .wk span{min-width:112px;text-align:center;font-size:12.5px;font-weight:600}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:-4px 0 10px;font-size:12px;color:var(--ink-2)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 10px;font-size:12px;color:var(--ink-2)}
+#act-legend button{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:transparent;color:var(--ink-2);border-radius:999px;padding:4px 11px 4px 6px;font-size:12px}
+#act-legend button>i{width:9px;height:9px;border-radius:3px;margin-left:3px}
+#act-legend button[aria-pressed="true"]{color:var(--ink);border-color:var(--line-2);background:var(--card-2)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .dot{width:9px;height:9px;border-radius:3px;display:inline-block;flex:none}
 .chart{position:relative;width:100%;height:270px;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -1226,7 +1229,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.12';
+const BUILD = '2026-12-04.13';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -1844,11 +1847,20 @@ function drawChart() {
     if (B) { ref = B; refLabel = 'Budget ' + yen(B); }
     $('#act-sub').textContent = 'Monthly spending over the last 6 months. Tap a bar for the exact amount.';
   }
+  // Category chips (like the heatmap): the chips list what's in view, picking one narrows every bar to that category
+  const present = new Set(); groups.forEach(g => g.items.forEach(e => present.add(e.category)));
+  const only = S.actCat && present.has(S.actCat) ? S.actCat : null;
+  if (S.actCat && !only) S.actCat = null;
+  if (only) {
+    groups.forEach(g => { g.items = g.items.filter(e => e.category === only); });
+    ref = 0; ref2 = 0;   // the daily budget and pace lines are for total spending
+    $('#act-sub').textContent = 'Showing ' + only + ' only. Tap a bar for the exact amount.';
+  }
   groups.forEach(g => { g.total = sum(g.items); g.cats = byCat(g.items).sort((a, b) => catOrder(a[0]) - catOrder(b[0])); });
   chartGroups = groups;
 
-  const present = new Set(); groups.forEach(g => g.cats.forEach(([c]) => present.add(c)));
-  $('#act-legend').innerHTML = [...present].sort((a, b) => catOrder(a) - catOrder(b)).map(c => `<span><i class="dot" style="background:${catColor(c)}"></i>${esc(c)}</span>`).join('') + '';
+  $('#act-legend').innerHTML = `<button type="button" data-acat="" aria-pressed="${!only}"><i style="background:${IRIS}"></i>All spending</button>` +
+    [...present].sort((a, b) => catOrder(a) - catOrder(b)).map(c => `<button type="button" data-acat="${esc(c)}" aria-pressed="${only === c}">${lineSym(c, 'sm')}${esc(c)}</button>`).join('');
 
   const max = Math.max(...groups.map(g => g.total), ref, ref2, 0);
   const step = niceStep(Math.max(max, 1000) / 4);
@@ -2234,6 +2246,7 @@ function bind() {
   document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => go(b.dataset.view)));
   document.addEventListener('click', ev => {
     const g = ev.target.closest('[data-go]'); if (g) return go(g.dataset.go);
+    const ac = ev.target.closest('[data-acat]'); if (ac && !S.editing_layout) { S.actCat = ac.dataset.acat || null; return drawChart(); }
     if (ev.target.closest('#m-more')) { S.methodsAll = !S.methodsAll; return renderMethods(); }
     const mv = ev.target.closest('[data-mview]'); if (mv) { try { localStorage.setItem(METHODS_VIEW_KEY, mv.dataset.mview); } catch (_) {} return renderMethods(); }
     const ru = ev.target.closest('[data-rule]'); if (ru) { const r = S.rules.find(x => x.id === ru.dataset.rule); if (r) openRuleSheet(r); return; }
