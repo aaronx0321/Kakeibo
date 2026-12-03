@@ -1,0 +1,8 @@
+node_modules/
+.wrangler/
+.dev.vars
+.env*
+.logkey
+.seeded
+data.js
+__pycache__/

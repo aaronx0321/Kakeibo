@@ -1,0 +1,179 @@
+// Kakeibo online: serves the app, keeps data.js in Workers KV, and asks for a passcode.
+// Routes mirror server.py so index.html works the same way:
+//   GET  /api/ping  -> {app:'kakeibo', where:'cloud'}
+//   GET  /data.js   -> the stored data file
+//   POST /api/save  -> replace the data file (previous copy kept as a backup for 90 days)
+// Secrets: PASSCODE, LOG_KEY.
+// Storage: one Durable Object holds the data file (strongly consistent, so saves never read a stale copy).
+// Every save is also mirrored to KV ('data' + 'backup:<time>' for 90 days) as a backup.
+import { DurableObject } from 'cloudflare:workers';
+
+export class Store extends DurableObject {
+  async read() {
+    let text = await this.ctx.storage.get('text');
+    let ver = (await this.ctx.storage.get('ver')) || 0;
+    if (text === undefined) {
+      // First run: start from the copy in KV
+      text = await this.env.KV.get('data');
+      if (text === null) return { text: null, ver: 0 };
+      ver = 1;
+      await this.ctx.storage.put({ text, ver });
+    }
+    return { text, ver };
+  }
+  async write(text, ifVer) {
+    const cur = await this.read();
+    if (ifVer != null && ifVer !== '' && Number(ifVer) !== cur.ver) return { ok: false, ver: cur.ver };
+    const ver = cur.ver + 1;
+    await this.ctx.storage.put({ text, ver });
+    return { ok: true, ver, prev: cur.text };
+  }
+}
+const store = env => env.STORE.get(env.STORE.idFromName('main'));
+
+const COOKIE = 'kk_session';
+const DATA_KEY = 'data';
+const MAX_BYTES = 1.5 * 1024 * 1024; // Durable Object values max out at 2 MB
+const BACKUP_TTL = 60 * 60 * 24 * 90;
+const LOGIN_LIMIT = 10; // wrong tries per IP per 15 minutes
+
+const enc = new TextEncoder();
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+async function hmac(secret, msg) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return b64url(await crypto.subtle.sign('HMAC', key, enc.encode(msg)));
+}
+function same(a, b) {
+  if (a.length !== b.length) return false;
+  let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+// Session token = HMAC of the passcode itself, so changing the passcode signs every device out.
+const sessionToken = env => hmac(env.PASSCODE, 'kakeibo-session-v1');
+
+function getCookie(req, name) {
+  const m = (req.headers.get('Cookie') || '').match(new RegExp('(?:^|;\\s*)' + name + '=([^;]+)'));
+  return m ? m[1] : null;
+}
+async function signedIn(req, env) {
+  // Claude's logging key: lets Claude read /data.js and POST /api/save without the passcode.
+  const auth = req.headers.get('Authorization') || '';
+  if (env.LOG_KEY && auth.startsWith('Bearer ') && same(await hmac('cmp', auth.slice(7)), await hmac('cmp', env.LOG_KEY))) return true;
+  const c = getCookie(req, COOKIE);
+  return !!c && same(c, await sessionToken(env));
+}
+
+const json = (code, obj) => new Response(JSON.stringify(obj), { status: code, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+
+function parseDataJs(text) {
+  const k = text.indexOf('window.KAKEIBO_DATA');
+  if (k < 0) throw new Error('not a Kakeibo data file');
+  const body = text.slice(k);
+  const v = JSON.parse(body.slice(body.indexOf('{'), body.lastIndexOf('}') + 1));
+  if (!v || typeof v !== 'object' || !Array.isArray(v.expenses)) throw new Error('missing expenses list');
+  return v;
+}
+
+function loginPage(msg = '') {
+  return new Response(`<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0d1a"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Kakeibo">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"><title>Kakeibo</title>
+<style>
+:root{--bg:#0b0b16;--card:#16162a;--line:#2a2a44;--ink:#f2f1fb;--ink3:#8e8ca8;--iris:#5B4FF5;--danger:#ff7a7a}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:radial-gradient(60% 50% at 20% 0%,#2a2366 0%,transparent 70%),radial-gradient(50% 40% at 90% 10%,#123a55 0%,transparent 70%),var(--bg);color:var(--ink);
+font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;display:grid;place-items:center;padding:16px}
+form{width:100%;max-width:340px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 24px;display:flex;flex-direction:column;gap:14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:20px;letter-spacing:-.01em}
+.brand svg{width:28px;height:28px}
+p{margin:0;color:var(--ink3);font-size:14px}
+input{font:inherit;font-size:17px;color:var(--ink);background:#0f0f1f;border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;letter-spacing:.08em}
+input:focus{outline:2px solid var(--iris);outline-offset:1px}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px;background:var(--iris);color:#fff;cursor:pointer}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.err{color:var(--danger);font-size:14px}
+</style></head><body>
+<form method="post" action="/login">
+<div class="brand"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="12" width="3.2" height="8" rx="1.2" fill="#6FD3FF"/><rect x="10.4" y="7" width="3.2" height="13" rx="1.2" fill="#B7B4FF"/><rect x="16.8" y="4" width="3.2" height="16" rx="1.2" fill="#FF9A86"/></svg>Kakeibo</div>
+<p>Enter your passcode to open your expenses.</p>
+<input type="password" name="passcode" autocomplete="current-password" inputmode="text" autofocus required aria-label="Passcode">
+${msg ? `<div class="err" role="alert">${msg}</div>` : ''}
+<button type="submit">Open Kakeibo</button>
+</form></body></html>`, { status: msg ? 401 : 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+
+async function handleLogin(req, env) {
+  const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
+  const rlKey = 'rl:' + ip;
+  const tries = +(await env.KV.get(rlKey)) || 0;
+  if (tries >= LOGIN_LIMIT) return loginPage('Too many wrong tries. Wait 15 minutes and try again.');
+  const form = await req.formData().catch(() => null);
+  const given = String(form?.get('passcode') || '');
+  const ok = env.PASSCODE && same(await hmac('cmp', given), await hmac('cmp', env.PASSCODE));
+  if (!ok) {
+    await env.KV.put(rlKey, String(tries + 1), { expirationTtl: 900 });
+    return loginPage("That passcode isn't right.");
+  }
+  return new Response(null, {
+    status: 303,
+    headers: {
+      Location: '/',
+      'Set-Cookie': `${COOKIE}=${await sessionToken(env)}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`,
+      'Cache-Control': 'no-store',
+    },
+  });
+}
+
+export default {
+  async fetch(req, env, ctx) {
+    const url = new URL(req.url);
+    const path = url.pathname;
+
+    // Public: the login page and the home-screen icon.
+    if (path === '/apple-touch-icon.png' || path === '/icon-512.png') return env.ASSETS.fetch(req);
+    if (path === '/login') return req.method === 'POST' ? handleLogin(req, env) : loginPage();
+    if (path === '/logout') return new Response(null, { status: 303, headers: { Location: '/login', 'Set-Cookie': `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` } });
+
+    if (!env.PASSCODE) return new Response('Kakeibo has no passcode set yet.', { status: 503 });
+    if (!(await signedIn(req, env))) {
+      if (path.startsWith('/api/') || path === '/data.js') return json(401, { error: 'sign in first' });
+      return Response.redirect(url.origin + '/login', 303);
+    }
+
+    if (path === '/api/ping') return json(200, { ok: true, app: 'kakeibo', where: 'cloud' });
+
+    if (path === '/data.js') {
+      const { text, ver } = await store(env).read();
+      if (text === null) return new Response('not found', { status: 404 });
+      return new Response(text, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store', 'X-Kakeibo-Version': String(ver) } });
+    }
+
+    if (path === '/api/save') {
+      if (req.method !== 'POST') return json(405, { error: 'POST only' });
+      const origin = req.headers.get('Origin');
+      if (req.headers.get('X-Kakeibo') !== '1' || (origin && origin !== url.origin)) return json(403, { error: 'forbidden' });
+      const text = await req.text();
+      if (!text || text.length > MAX_BYTES) return json(413, { error: 'bad size' });
+      let data;
+      try { data = parseDataJs(text); } catch (e) { return json(400, { error: 'rejected: ' + e.message }); }
+      // Optional If-Match: the version from GET /data.js. A mismatch means someone saved in between.
+      const r = await store(env).write(text, req.headers.get('If-Match'));
+      if (!r.ok) return json(409, { error: 'changed since you read it', version: r.ver });
+      ctx.waitUntil((async () => {
+        if (r.prev) await env.KV.put('backup:' + new Date().toISOString(), r.prev, { expirationTtl: BACKUP_TTL });
+        await env.KV.put(DATA_KEY, text);
+      })());
+      return json(200, { ok: true, expenses: data.expenses.length, version: r.ver });
+    }
+
+    const res = await env.ASSETS.fetch(req);
+    if (path === '/' || path.endsWith('.html')) {
+      const h = new Headers(res.headers); h.set('Cache-Control', 'no-store');
+      return new Response(res.body, { status: res.status, headers: h });
+    }
+    return res;
+  },
+};
