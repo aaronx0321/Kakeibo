@@ -11,3 +11,5 @@ Pushing to `main` deploys automatically through Cloudflare Workers Builds.
 Secrets (`PASSCODE`, `LOG_KEY`) live in Cloudflare, never in this repo. Expense data is not stored here.
 
 Deploy log: first automatic deploy via Workers Builds, 2026-12-04.
+
+Only pushes to `main` deploy. Other branches trigger a preview build (`wrangler preview`), which fails because previews are not configured, so push fixes straight to `main`.
