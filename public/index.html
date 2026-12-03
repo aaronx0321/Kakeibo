@@ -176,7 +176,7 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 #act-legend button{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:transparent;color:var(--ink-2);border-radius:999px;padding:4px 11px 4px 6px;font-size:12px}
 #act-legend button>i{width:9px;height:9px;border-radius:3px;margin-left:3px}
 #act-legend button[aria-pressed="true"]{color:var(--ink);border-color:var(--line-2);background:var(--card-2)}
-.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend>span{display:inline-flex;align-items:center;gap:6px}
 .dot{width:9px;height:9px;border-radius:3px;display:inline-block;flex:none}
 .chart{position:relative;width:100%;height:270px;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .chart svg{display:block;width:100%;height:100%;overflow:visible}
@@ -1229,7 +1229,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.13';
+const BUILD = '2026-12-04.14';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
