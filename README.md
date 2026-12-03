@@ -9,3 +9,5 @@ Personal expense tracker running on Cloudflare Workers.
 
 Pushing to `main` deploys automatically through Cloudflare Workers Builds.
 Secrets (`PASSCODE`, `LOG_KEY`) live in Cloudflare, never in this repo. Expense data is not stored here.
+
+Deploy log: first automatic deploy via Workers Builds, 2026-12-04.
