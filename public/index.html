@@ -289,6 +289,9 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .budget-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:var(--gap);align-items:start}
 .field{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--ink-2);font-weight:500;min-width:0}
 .field input{font-size:14px;color:var(--ink);font-weight:400;width:100%;background:var(--card-2)}
+/* iOS gives date inputs an intrinsic width that spills over the neighbouring field; pin them to their column */
+.field input[type=date]{display:block;min-width:0;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:left}
+.field input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
 .yen-in{display:flex;align-items:center;gap:4px;background:var(--card-2)}
 .yen-in span{color:var(--ink-3)}
 .yen-in input{border:0;background:transparent;outline:none;height:100%;width:100%;min-width:0;text-align:right;font-weight:600;color:var(--ink);padding:0}
@@ -384,7 +387,7 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px 6px 10px;font-size:12.5px;font-weight:500;color:var(--ink-2)}
 .chips button[aria-pressed="true"]{color:var(--ink);font-weight:600;border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,var(--card));box-shadow:0 0 0 1px var(--c)}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .err{margin:0;color:var(--danger);font-size:12.5px}
 .sheet-actions{display:flex;gap:8px;align-items:center;margin-top:4px}
 
@@ -425,7 +428,7 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
   .chart{height:220px}
   .donut-row{grid-template-columns:1fr;justify-items:center}
   .cat-list{width:100%}
-  .row2{grid-template-columns:1fr 1fr}
+  .row2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .bcat{grid-template-columns:minmax(0,1fr) 120px}
   .filters select,.filters label.date{flex:1 1 calc(50% - 8px)}
   .filters label.date input{flex:1}
@@ -792,19 +795,8 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
 .m-row .track{grid-column:2/4;height:5px;border-radius:5px;background:var(--card-3);overflow:hidden}
 .m-row .track i{display:block;height:100%;border-radius:5px}
 /* Wallet */
-.m-stack{display:flex;flex-direction:column;max-width:420px;width:100%;margin:0 auto}
-.m-stack .cc{--r:14px;--wm:15px;margin-top:calc(-63.05% + 46px);box-shadow:0 -6px 14px -6px rgba(0,0,0,.55),inset 0 0 0 .5px rgba(255,255,255,.2);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
-.m-stack .cc:first-child{margin-top:0}
-.m-stack .cc .amt{position:absolute;right:7%;top:10%;font-family:var(--numfont);font-size:15px;font-weight:600;line-height:1}
-.m-stack .cc .cnt{position:absolute;right:7%;top:calc(10% + 19px);font-size:10.5px;opacity:.75}
-.m-stack .cc.front .share{position:absolute;left:9%;bottom:11%;display:flex;flex-direction:column;gap:2px}
-.m-stack .cc.front .big{font-family:var(--numfont);font-size:26px;font-weight:600;letter-spacing:-.02em;line-height:1}
-.m-stack .cc.front .bigl{font-size:10.5px;opacity:.8}
-.m-stack .cc.front .net,.m-stack .cc.front .mc{display:none}
-.m-stack .cc.front .chip,.m-stack .cc .nfc{display:none}
-@media (hover:hover){.m-stack .cc:not(.front):hover{transform:translate3d(0,-6px,0)}}
 /* Cards that lift on hover get their own GPU layer up front, so the move doesn't repaint the grain texture and blend layers every frame */
-@media (hover:hover){.m-stack .cc:not(.front),.m-row[data-card] .cc,.m-item[data-card] .cc{will-change:transform;backface-visibility:hidden}}
+@media (hover:hover){.m-row[data-card] .cc,.m-item[data-card] .cc{will-change:transform;backface-visibility:hidden}}
 /* Share */
 .m-ribbon{display:flex;height:30px;border-radius:9px;overflow:hidden;gap:2px;margin-bottom:6px}
 .m-ribbon .cc{--r:0;aspect-ratio:auto;height:100%;flex:var(--f) 1 0;min-width:4px}
@@ -819,7 +811,6 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
 .m-item b small{font-family:var(--font);font-weight:400;color:var(--ink-3);font-size:11.5px;margin-left:4px}
 .m-foot .m-more{margin-left:8px;color:var(--citrus);padding:2px 6px}
 .m-foot{display:flex;justify-content:space-between;gap:12px;color:var(--ink-3);font-size:12.5px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
-.size-s .m-stack .cc{--wm:12px}
 
 /* Shared card details: one light band, contactless mark top right, network bottom right */
 .cc .band{position:absolute;inset:0;z-index:-1;background:linear-gradient(162deg,transparent 54%,rgba(255,255,255,.2) 54.3%,rgba(255,255,255,.06) 72%,transparent 72.3%)}
@@ -1143,7 +1134,7 @@ function payCard(name, inner = '', cls = '', st = '', attrs = '') {
     ${a.net === 'MC' ? '<span class="mc"><i></i><i></i></span>' : a.net === 'VISA' ? '<span class="net visa">VISA</span>' : a.net ? `<span class="net">${esc(a.net)}</span>` : ''}${inner}</div>`;
 }
 const METHODS_VIEW_KEY = 'kakeibo.methodsView';
-function methodsView() { let v = 'wallet'; try { v = localStorage.getItem(METHODS_VIEW_KEY) || v; } catch (_) {} return ['rows', 'wallet', 'share'].includes(v) ? v : 'wallet'; }
+function methodsView() { let v = 'rows'; try { v = localStorage.getItem(METHODS_VIEW_KEY) || v; } catch (_) {} return ['rows', 'share'].includes(v) ? v : 'rows'; }   // a saved 'wallet' (removed view) falls back to Rows
 function renderMethods() {
   const D = S.methodsData; if (!D) return;
   // Every method stays in this tile: cards first, then prepaid & IC below a divider
@@ -1152,20 +1143,15 @@ function renderMethods() {
   const total = D.total || 1, view = methodsView();
   const label = m => { const a = cardArt(m.k); return esc(a.short) + (a.l4 ? ' •' + a.l4 : ''); };
   const tap = m => `data-card="${esc(m.k)}" role="button" tabindex="0" aria-label="${esc(m.k)}: ${yen(m.total)}. Show details"`;
-  const seg = `<div class="seg mseg" role="group" aria-label="Card view">${[['rows', 'Rows'], ['wallet', 'Wallet'], ['share', 'Share']].map(([k, t]) => `<button data-mview="${k}" aria-pressed="${view === k}">${t}</button>`).join('')}</div>`;
+  const seg = `<div class="seg mseg" role="group" aria-label="Card view">${[['rows', 'Rows'], ['share', 'Share']].map(([k, t]) => `<button data-mview="${k}" aria-pressed="${view === k}">${t}</button>`).join('')}</div>`;
   let body = '<div class="empty">No payments yet.</div>';
   if (methods.length) {
-    // Rows and Wallet show 6 until expanded; Share renders every card and fitMethods() trims it to whole rows
+    // Rows shows 6 until expanded; Share renders every card and fitMethods() trims it to whole rows
     const six = S.methodsAll ? methods : methods.slice(0, 6);
     if (view === 'rows') {
       body = `<div class="m-rows">${six.map((m, i) => `${i === cards.length && wallets.length && i < six.length ? '<div class="m-split"><span>Prepaid &amp; IC</span></div>' : ''}
         <div class="m-row" ${tap(m)}>${payCard(m.k)}<span class="nm">${label(m)}<small>${m.n}×</small></span><b class="num">${yen(m.total)}</b>
         <div class="track"><i style="width:${(m.total / methods[0].total * 100).toFixed(1)}%;background:${cardArt(m.k).bar}"></i></div></div>`).join('')}</div>`;
-    } else if (view === 'wallet') {
-      const st = six.slice().reverse();   // the biggest sits in front
-      body = `<div class="m-stack">${st.map((m, i) => i === st.length - 1
-        ? payCard(m.k, `<span class="amt num">${yen(m.total)}</span><span class="cnt">${m.n} payment${m.n === 1 ? '' : 's'}</span><span class="share"><span class="big num">${Math.round(m.total / total * 100)}%</span><span class="bigl">of this month's spending</span></span>`, 'front', '', tap(m))
-        : payCard(m.k, `<span class="amt num">${yen(m.total)}</span>`, '', '', tap(m))).join('')}</div>`;
     } else {
       body = `<div class="m-ribbon">${methods.map(m => payCard(m.k, '', '', `--f:${m.total}`, tap(m))).join('')}</div>
         <div class="m-legend"><span>Share of spending</span><span class="num">${yen(total)}</span></div>
@@ -1345,7 +1331,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.16';
+const BUILD = '2026-12-04.17';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
