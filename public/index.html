@@ -1069,7 +1069,7 @@ async function syncLogos() {
   if (!SRV.on || !SRV.cloud) return;
   let tried = {}; try { tried = JSON.parse(localStorage.getItem(LOGO_TRIED_KEY)) || {}; } catch (_) {}
   const now = Date.now(), seen = new Map();
-  for (const e of S.items) { const b = brandOf(e); if (b && b.logo && b.si && LOGO_MISSING.has(b.logo) && !(now - (tried[b.logo] || 0) < 864e5)) seen.set(b.logo, { slug: b.logo, si: b.si, lc: b.lc || b.bg }); }
+  for (const e of S.items) { const b = brandOf(e); if (b && b.logo && b.name && LOGO_MISSING.has(b.logo) && !(now - (tried[b.logo] || 0) < 864e5)) seen.set(b.logo, { slug: b.logo, q: b.q || b.name, si: b.si, lc: b.lc || (/^#/.test(b.bg) ? b.bg : '#000000') }); }
   if (!seen.size) return 0;
   seen.forEach((_, k) => { tried[k] = now; }); try { localStorage.setItem(LOGO_TRIED_KEY, JSON.stringify(tried)); } catch (_) {}
   try {
@@ -1379,7 +1379,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.24';
+const BUILD = '2026-12-04.25';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
