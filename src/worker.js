@@ -28,6 +28,9 @@ export class Store extends DurableObject {
     await this.ctx.storage.put({ text, ver });
     return { ok: true, ver, prev: cur.text };
   }
+  // Logos uploaded in the app: [{id, name, match:[names], at}]. The images themselves live in KV as ulogo:<id>.
+  async brands() { return (await this.ctx.storage.get('brands')) || []; }
+  async setBrands(list) { await this.ctx.storage.put('brands', list); return list; }
 }
 const store = env => env.STORE.get(env.STORE.idFromName('main'));
 
@@ -191,6 +194,42 @@ async function handleLogos(req, env, url) {
   return json(200, { added, missed, why });
 }
 
+// Uploaded logos. The app crops each one square on white and sends a PNG with the brand name and the names
+// it should match (Japanese and English). The list lives in the Durable Object so it is never stale; images in KV.
+const LOGO_MAX = 200 * 1024;
+const cleanName = t => String(t || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40);
+async function handleBrands(req, env, url) {
+  const st = store(env);
+  if (req.method === 'GET') return json(200, { brands: await st.brands() });
+  if (req.method !== 'POST') return json(405, { error: 'GET or POST only' });
+  const origin = req.headers.get('Origin');
+  if (req.headers.get('X-Kakeibo') !== '1' || (origin && origin !== url.origin)) return json(403, { error: 'forbidden' });
+  const body = await req.json().catch(() => null);
+  if (!body) return json(400, { error: 'bad request' });
+  let list = await st.brands();
+  if (body.remove) {
+    const gone = list.find(b => b.id === body.remove);
+    if (gone) { list = list.filter(b => b !== gone); await st.setBrands(list); await env.KV.delete('ulogo:' + gone.id); }
+    return json(200, { brands: list });
+  }
+  const name = cleanName(body.name);
+  const match = [...new Set([name, ...(Array.isArray(body.match) ? body.match : [])].map(cleanName).filter(t => t.length >= 2))].slice(0, 12);
+  if (!name || !match.length) return json(400, { error: 'Give the brand a name.' });
+  const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.png || ''));
+  if (!m) return json(400, { error: 'The logo must be a PNG.' });
+  const bin = Uint8Array.from(atob(m[1]), c => c.charCodeAt(0));
+  if (bin.length > LOGO_MAX || bin[0] !== 0x89 || bin[1] !== 0x50 || bin[2] !== 0x4e || bin[3] !== 0x47) return json(400, { error: 'That image is too large or not a PNG.' });
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'brand';
+  const id = slug + '-' + Date.now().toString(36);
+  await env.KV.put('ulogo:' + id, bin.buffer, { metadata: { type: 'image/png' } });
+  // Same brand uploaded again (by id, or by the same name): replace it.
+  const old = list.filter(b => b.id === body.replace || b.name.toLowerCase() === name.toLowerCase());
+  for (const o of old) await env.KV.delete('ulogo:' + o.id);
+  list = [{ id, name, match, at: new Date().toISOString() }, ...list.filter(b => !old.includes(b))].slice(0, 300);
+  await st.setBrands(list);
+  return json(200, { brands: list, id });
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -242,6 +281,13 @@ export default {
       return img.value ? new Response(img.value, { headers: { 'Content-Type': (img.metadata && img.metadata.type) || 'image/png', 'Cache-Control': 'public, max-age=86400' } }) : new Response('not found', { status: 404 });
     }
     if (path === '/api/logos') return handleLogos(req, env, url);
+    if (path === '/api/brands') return handleBrands(req, env, url);
+    const um = path.match(/^\/ulogos\/([a-z0-9-]{1,60})\.png$/);
+    if (um) {
+      const img = await env.KV.get('ulogo:' + um[1], 'arrayBuffer');
+      // Each upload gets a new id, so the image at a given id never changes.
+      return img ? new Response(img, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=31536000, immutable' } }) : new Response('not found', { status: 404 });
+    }
 
     const res = await env.ASSETS.fetch(req);
     if (path === '/' || path.endsWith('.html')) {

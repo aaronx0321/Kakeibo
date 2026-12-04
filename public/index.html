@@ -429,6 +429,33 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .err{margin:0;color:var(--danger);font-size:12.5px}
 .sheet-actions{display:flex;gap:8px;align-items:center;margin-top:4px}
+/* Merchant logo: a tap on the mark beside the merchant name uploads a logo for that brand */
+.f-lab{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.f-lab button{border:0;background:none;padding:0;color:var(--citrus);font:inherit;font-weight:600;font-size:12.5px}
+.mrow{display:flex;gap:10px;align-items:center}
+.mrow input{flex:1}
+.lg-btn{position:relative;border:0;background:none;padding:0;border-radius:11px;flex:none;cursor:pointer}
+.lg-btn .mark{width:38px;height:38px}
+.lg-btn .badge{position:absolute;right:-4px;bottom:-4px;width:17px;height:17px;border-radius:50%;background:var(--citrus);color:var(--citrus-ink);display:grid;place-items:center;box-shadow:0 0 0 2px var(--card)}
+.lg-btn .badge svg{width:10px;height:10px}
+.lg-btn:focus-visible{outline:2px solid var(--citrus);outline-offset:3px}
+.lg-stage{display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;align-items:center}
+.lg-tile{border:0;padding:0;cursor:pointer;width:132px;height:132px;border-radius:30px;background:#fff;display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08),0 14px 30px -18px rgba(0,0,0,.7);position:relative}
+.lg-tile canvas{width:100%;height:100%;display:block}
+.lg-tile .ph{color:#9a9cb0;font-size:12px;font-weight:600;text-align:center;line-height:1.35;padding:0 14px}
+.lg-tile.drag{box-shadow:inset 0 0 0 2px var(--citrus)}
+.lg-side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.lg-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--card-2);border:1px solid var(--line);min-width:0}
+.lg-row .mark{width:34px;height:34px;border-radius:10px}
+.lg-row b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg-row small{display:block;color:var(--ink-3);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg-row .amt{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600;font-size:13.5px}
+.lg-row>span:nth-child(2){min-width:0}
+.lg-size{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--ink-3)}
+.lg-size input{flex:1;accent-color:var(--citrus)}
+.lg-hint{margin:-6px 0 0;color:var(--ink-3);font-size:12px;line-height:1.45}
+.lg-hint b{color:var(--ink-2);font-weight:600;font-variant-numeric:tabular-nums}
+@media (max-width:520px){.lg-stage{grid-template-columns:104px minmax(0,1fr);gap:14px}.lg-tile{width:104px;height:104px;border-radius:24px}}
 
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--tip);color:var(--tip-ink);padding:10px 16px;border-radius:12px;font-size:13px;font-weight:500;box-shadow:0 12px 30px -10px rgba(0,0,0,.4);max-width:calc(100vw - 32px)}
 
@@ -1023,7 +1050,7 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
     <div class="sheet-h"><h2 id="sheet-title">Add expense</h2><button type="button" class="icon-btn" id="sheet-x" aria-label="Close">×</button></div>
     <div class="seg" id="f-kind" style="align-self:center"><button type="button" data-kind="expense" aria-pressed="true">Expense</button><button type="button" data-kind="transfer" aria-pressed="false">Top-up</button></div>
     <label class="amount"><span>¥</span><input id="f-amount" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="Amount in yen"></label>
-    <label class="field"><span>Merchant</span><input id="f-merchant" list="dl-merchants" placeholder="e.g. FamilyMart" autocomplete="off"></label>
+    <div class="field"><span class="f-lab"><label for="f-merchant">Merchant</label><button type="button" id="f-logo-l" hidden>Upload logo</button></span><div class="mrow"><button type="button" class="lg-btn" id="f-logo" hidden></button><input id="f-merchant" list="dl-merchants" placeholder="e.g. FamilyMart" autocomplete="off"></div></div>
     <div class="field" id="f-cat-wrap"><span>Category</span><div class="chips" id="f-cats"></div></div>
     <div class="row2">
       <label class="field"><span id="f-date-l">Date</span><span class="date-box"><input type="date" id="f-date"></span></label>
@@ -1042,6 +1069,31 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
       <span class="spacer"></span>
       <button type="button" class="btn ghost" id="f-cancel">Cancel</button>
       <button type="submit" class="btn primary" id="f-save">Save</button>
+    </div>
+  </form>
+</div>
+<div class="scrim" id="lg-scrim" hidden>
+  <form class="sheet" id="lg-sheet" novalidate role="dialog" aria-modal="true" aria-labelledby="lg-title">
+    <div class="grab"></div>
+    <div class="sheet-h"><h2 id="lg-title">Brand logo</h2><button type="button" class="icon-btn" id="lg-x" aria-label="Close">×</button></div>
+    <div class="lg-stage">
+      <button type="button" class="lg-tile" id="lg-tile" aria-label="Choose a logo image"><canvas id="lg-canvas" width="256" height="256" hidden></canvas><span class="ph" id="lg-ph">Tap to choose an image</span></button>
+      <div class="lg-side">
+        <div class="lg-row" id="lg-row"></div>
+        <label class="lg-size"><span>Size</span><input type="range" id="lg-size" min="50" max="100" value="80" aria-label="Logo size"></label>
+        <button type="button" class="btn sm" id="lg-pick">Choose image</button>
+      </div>
+    </div>
+    <input type="file" id="lg-file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden>
+    <label class="field"><span>Brand name</span><input id="lg-name" placeholder="e.g. Loft" autocomplete="off" maxlength="40"></label>
+    <label class="field"><span>Also matches</span><input id="lg-match" placeholder="e.g. ロフト, Loft 渋谷店" autocomplete="off"></label>
+    <p class="lg-hint" id="lg-hint"></p>
+    <p class="err" id="lg-err" hidden></p>
+    <div class="sheet-actions">
+      <button type="button" class="btn danger" id="lg-del" hidden>Remove logo</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" id="lg-cancel">Cancel</button>
+      <button type="submit" class="btn primary" id="lg-save">Save logo</button>
     </div>
   </form>
 </div>
@@ -1226,7 +1278,9 @@ const LOGO_MISSING = new Set();
 const REP = '<svg class="rep" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>';
 // A logo is looked up as logos/<slug>.png (shipped with the app), then logos/<slug>.svg (fetched online on Refresh); otherwise the monogram stays.
 document.addEventListener('error', ev => {
-  const im = ev.target; if (!(im && im.dataset && im.dataset.logo)) return;
+  const im = ev.target;
+  if (im && im.tagName === 'IMG' && /\/ulogos\//.test(im.src)) { im.remove(); return; }
+  if (!(im && im.dataset && im.dataset.logo)) return;
   if (im.dataset.try !== 'svg') { im.dataset.try = 'svg'; im.classList.add('fetched'); im.src = 'logos/' + im.dataset.logo + '.svg'; return; }
   LOGO_MISSING.add(im.dataset.logo); im.remove();
 }, true);
@@ -1248,10 +1302,28 @@ async function syncLogos() {
   } catch (_) { return 0; }
 }
 const isTrain = e => e.category === 'Transport' && /駅|→|suica|train|jr|metro/i.test((e.merchant || '') + ' ' + (e.note || ''));
+// Logos uploaded in the app (kept on the server). A merchant matches when its name contains one of the brand's names,
+// ignoring case, spaces and punctuation, so "ロフト 渋谷店" and "LOFT Shibuya" both find a brand saved as ロフト / Loft.
+const UB_KEY = 'kakeibo.ubrands';
+let UBRANDS = []; try { UBRANDS = JSON.parse(localStorage.getItem(UB_KEY)) || []; } catch (_) {}
+const normName = t => String(t || '').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
+function setUBrands(list) { UBRANDS = Array.isArray(list) ? list : []; try { localStorage.setItem(UB_KEY, JSON.stringify(UBRANDS)); } catch (_) {} }
+function ubrandOf(m) {
+  const n = normName(m); if (!n) return null;
+  let best = null, len = 0;
+  for (const b of UBRANDS) for (const k of b.match || []) { const kn = normName(k); if (kn.length >= 2 && n.includes(kn) && kn.length > len) { best = b; len = kn.length; } }
+  return best;
+}
+async function loadUBrands() {
+  if (!SRV.on || !SRV.cloud) return;
+  try { const r = await fetch('api/brands', { cache: 'no-store' }); if (!r.ok) return; const j = await r.json(); const before = JSON.stringify(UBRANDS); setUBrands(j.brands); if (JSON.stringify(UBRANDS) !== before) render(); } catch (_) {}
+}
+function builtinOf(m) { for (const b of BRANDS) if (b.re.test(m)) return b; return null; }
 function brandOf(e) {
   const m = e.merchant || '';
-  for (const b of BRANDS) if (b.re.test(m)) return b;
-  return null;
+  const u = ubrandOf(m), b = builtinOf(m);
+  if (u) return { ...(b || { bg: '#FFFFFF', fg: '#12131F' }), name: u.name, ulogo: u.id, t: (b && b.t) || u.name.charAt(0).toUpperCase() };
+  return b;
 }
 const TOPUP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5" stroke-width="1.8" opacity=".55"/><path d="M12 7.8v8.4M7.8 12h8.4"/></svg>';
 function markHTML(e) {
@@ -1261,7 +1333,7 @@ function markHTML(e) {
   const b = brandOf(e);
   if (b) {
     // Optional real logo: drop a square PNG at logos/<slug>.png next to index.html. Falls back to the monogram.
-    const img = b.logo && !LOGO_MISSING.has(b.logo) ? `<img src="logos/${b.logo}.png" alt="" data-logo="${b.logo}">` : '';
+    const img = b.ulogo ? `<img src="ulogos/${b.ulogo}.png" alt="">` : b.logo && !LOGO_MISSING.has(b.logo) ? `<img src="logos/${b.logo}.png" alt="" data-logo="${b.logo}">` : '';
     return `<span class="mark" style="background:${b.bg};color:${b.fg}" aria-hidden="true">${esc(b.t || (e.merchant || '?').trim().charAt(0).toUpperCase())}${img}</span>`;
   }
   if (isTrain(e)) { const c = catColor('Transport'); return `<span class="mark" style="background:color-mix(in srgb,${c} 16%,transparent);color:${c}" aria-hidden="true">${TRAIN}</span>`; }
@@ -1578,7 +1650,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.44';
+const BUILD = '2026-12-04.45';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -1629,11 +1701,13 @@ async function srvDetect() {
       if (hasLocal()) await srvSave(); else await srvPull();
       if (await newBuildAvailable()) { toast('Updating to the new version…'); setTimeout(() => location.reload(), 400); return; }
       await new Promise(r => setTimeout(r, 900));   // give the logo images a moment to report which ones are missing
+      await loadUBrands();
       const n = await syncLogos();
       toast(n ? 'Up to date. Added ' + n + ' brand logo' + (n === 1 ? '' : 's') : 'Up to date');
     }
     catch (_) { toast("Couldn't refresh. Check your connection."); }
   });
+  loadUBrands();
   try { await srvPull(); } catch (_) {}
   if (hasLocal()) srvSave();
   setTimeout(() => syncLogos(), 2500);
@@ -2461,7 +2535,7 @@ function setKind(k) {
 }
 // A new entry's title follows the Expense / Top-up switch
 function kindTitle() { if (!S.editing && S.sheetMode !== 'rule') $('#sheet-title').textContent = S.kind === 'transfer' ? 'Log top-up' : 'Add expense'; }
-function setCat(c) { S.cat = c; document.querySelectorAll('#f-cats button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cat === c))); }
+function setCat(c) { S.cat = c; document.querySelectorAll('#f-cats button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cat === c))); if (!$('#f-logo').hidden) syncLogoBtn(); }
 function sheetMode(mode) {
   S.sheetMode = mode;
   const rule = mode === 'rule';
@@ -2504,6 +2578,7 @@ function openSheet(e) {
   $('#f-note').value = e?.note || '';
   setKind(e?.kind === 'transfer' ? 'transfer' : 'expense');
   setCat(e?.category && e.kind !== 'transfer' ? e.category : 'Eating out');
+  syncLogoBtn();
   sheetMode('expense');
   $('#f-dup').hidden = !e || !S.canWrite || !!e.recurring;
   const del = $('#f-del'); del.hidden = !e || !S.canWrite; del.classList.remove('armed'); del.textContent = 'Delete';
@@ -2513,6 +2588,111 @@ function openSheet(e) {
   setTimeout(() => { if (!e && window.matchMedia('(pointer:fine)').matches) $('#f-amount').focus(); }, 30);
 }
 function closeSheet() { $('#scrim').hidden = true; S.editing = null; S.editingRule = null; }
+// ---- Upload a brand logo from the expense sheet ----
+const CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>';
+function syncLogoBtn() {
+  const m = $('#f-merchant').value.trim(), can = SRV.cloud && S.canWrite && !!m && $('#f-kind [aria-pressed="true"]')?.dataset.kind !== 'transfer';
+  const btn = $('#f-logo'), lab = $('#f-logo-l');
+  btn.hidden = lab.hidden = !can;
+  if (!can) return;
+  const u = ubrandOf(m);
+  btn.innerHTML = markHTML({ merchant: m, category: S.cat || 'Eating out' }) + `<span class="badge">${CAM}</span>`;
+  btn.setAttribute('aria-label', (u ? 'Change logo for ' : 'Upload logo for ') + m);
+  lab.textContent = u ? 'Change logo' : 'Upload logo';
+}
+const LG = { img: null, box: null, ub: null, merchant: '' };
+function lgMatches(name, extra) { return [...new Set([name, ...String(extra || '').split(/[,、，\n]/)].map(t => t.trim()).filter(t => normName(t).length >= 2))]; }
+function lgCount() {
+  const keys = lgMatches($('#lg-name').value, $('#lg-match').value).map(normName);
+  const set = new Set(S.items.filter(e => { const n = normName(e.merchant); return keys.some(k => n.includes(k)); }).map(e => e.id));
+  return set.size;
+}
+function lgRender() {
+  const cv = $('#lg-canvas'), has = !!LG.img;
+  cv.hidden = !has; $('#lg-ph').hidden = has; $('#lg-size').disabled = !has;
+  if (has) {
+    const g = cv.getContext('2d'), S2 = 256, k = +$('#lg-size').value / 100, [sx, sy, sw, sh] = LG.box;
+    const f = Math.min(S2 * k / sw, S2 * k / sh), w = sw * f, h = sh * f;
+    g.fillStyle = '#fff'; g.fillRect(0, 0, S2, S2);
+    g.imageSmoothingQuality = 'high'; g.drawImage(LG.img, sx, sy, sw, sh, (S2 - w) / 2, (S2 - h) / 2, w, h);
+  }
+  const name = $('#lg-name').value.trim() || LG.merchant;
+  const src = has ? cv.toDataURL('image/png') : (LG.ub ? 'ulogos/' + LG.ub.id + '.png' : '');
+  const fake = { merchant: LG.merchant, category: S.cat || 'Eating out' };
+  const mark = src ? `<span class="mark" style="background:#fff" aria-hidden="true"><img src="${src}" alt=""></span>` : markHTML(fake);
+  const last = S.editing && S.editing.merchant === LG.merchant ? S.editing : null;
+  $('#lg-row').innerHTML = `${mark}<span><b>${esc(name)}</b><small>${esc(last ? (last.category + ' · ' + shortDay(last.date)) : 'Preview')}</small></span>${last ? `<span class="amt">${yen(last.amount)}</span>` : ''}`;
+  const n = lgCount();
+  $('#lg-hint').innerHTML = `Matches <b>${n}</b> expense${n === 1 ? '' : 's'} now, and new ones whose merchant contains any of these names. Add Japanese and English names, separated by commas.`;
+  $('#lg-save').disabled = !(has || LG.ub);
+}
+function openLogoSheet() {
+  const m = $('#f-merchant').value.trim(); if (!m) return;
+  const u = ubrandOf(m), b = builtinOf(m);
+  LG.img = null; LG.ub = u; LG.merchant = m;
+  // "Tokyo Waterworks (東京都水道局)" → name "Tokyo Waterworks"; a branch in brackets is left out
+  $('#lg-name').value = u ? u.name : (b ? b.name : (m.replace(/\s*[(（【].*$/, '').trim() || m));
+  $('#lg-match').value = u ? u.match.filter(t => t !== u.name).join(', ') : '';
+  $('#lg-size').value = 80; $('#lg-file').value = '';
+  $('#lg-title').textContent = u ? 'Change logo' : 'Brand logo';
+  $('#lg-del').hidden = !u; $('#lg-del').classList.remove('armed'); $('#lg-del').textContent = 'Remove logo'; LG.delArmed = false;
+  $('#lg-err').hidden = true;
+  lgRender();
+  $('#lg-scrim').hidden = false;
+}
+function closeLogoSheet() { $('#lg-scrim').hidden = true; LG.img = null; }
+// Trim white or transparent margins so every logo is centred and sized the same way, then draw it square on white.
+function lgLoad(file) {
+  if (!file || !/^image\//.test(file.type)) { lgErr('Choose an image file (PNG, JPEG, WebP or SVG).'); return; }
+  if (file.size > 8 * 1024 * 1024) { lgErr('That image is over 8 MB. Choose a smaller one.'); return; }
+  const url = URL.createObjectURL(file), im = new Image();
+  im.onload = () => {
+    const W = im.naturalWidth || 512, H = im.naturalHeight || 512, sc = Math.min(1, 1024 / Math.max(W, H));
+    const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(W * sc)); c.height = Math.max(1, Math.round(H * sc));
+    const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height);
+    let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+    try {
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+        const i = (y * c.width + x) * 4; if (d[i + 3] < 24 || (d[i] > 244 && d[i + 1] > 244 && d[i + 2] > 244)) continue;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+    } catch (_) {}
+    LG.img = c; LG.box = x1 >= 0 ? [x0, y0, x1 - x0 + 1, y1 - y0 + 1] : [0, 0, c.width, c.height];
+    URL.revokeObjectURL(url); $('#lg-err').hidden = true; lgRender();
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); lgErr("Couldn't read that image. Try a PNG or JPEG."); };
+  im.src = url;
+}
+function lgErr(t) { const e = $('#lg-err'); e.textContent = t; e.hidden = false; }
+async function lgPost(body) {
+  const r = await fetch('api/brands', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Kakeibo': '1' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || 'Could not save the logo. Try again.');
+  return j;
+}
+async function saveLogo() {
+  const name = $('#lg-name').value.trim();
+  if (!name) return lgErr('Give the brand a name.');
+  const match = lgMatches(name, $('#lg-match').value);
+  const btn = $('#lg-save'); btn.disabled = true; btn.textContent = 'Saving…';
+  try {
+    let png = LG.img ? $('#lg-canvas').toDataURL('image/png') : null;
+    if (!png && LG.ub) { const r = await fetch('ulogos/' + LG.ub.id + '.png'); const bl = await r.blob(); png = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(bl); }); }
+    const j = await lgPost({ name, match, png, replace: LG.ub && LG.ub.id });
+    setUBrands(j.brands);
+    const n = lgCount();
+    closeLogoSheet(); syncLogoBtn(); render();
+    toast(`Logo saved for ${name}` + (n ? ` · ${n} expense${n === 1 ? '' : 's'}` : ''));
+  } catch (err) { lgErr(err.message); }
+  btn.disabled = false; btn.textContent = 'Save logo';
+}
+async function removeLogo() {
+  const d = $('#lg-del');
+  if (!LG.delArmed) { LG.delArmed = true; d.classList.add('armed'); d.textContent = 'Tap again to remove'; return; }
+  try { const j = await lgPost({ remove: LG.ub.id }); setUBrands(j.brands); closeLogoSheet(); syncLogoBtn(); render(); toast('Logo removed'); }
+  catch (err) { lgErr(err.message); }
+}
 function writeError(err) {
   const c = err && err.code;
   if (c === 'invalid_argument') return "You can view this ledger but not change it.";
@@ -2793,10 +2973,29 @@ function bind() {
   // Coming up tile opens the fixed cost
   $('#t-upcoming').addEventListener('click', ev => { const b = ev.target.closest('[data-rule]'); if (b && !S.editing_layout) { const r = S.rules.find(x => x.id === b.dataset.rule); if (r) openRuleSheet(r); } });
   $('#f-del').addEventListener('click', () => S.sheetMode === 'rule' ? stopRule() : deleteEntry());
+  $('#f-merchant').addEventListener('input', syncLogoBtn);
+  $('#f-kind').addEventListener('click', syncLogoBtn);
+  $('#f-logo').addEventListener('click', openLogoSheet);
+  $('#f-logo-l').addEventListener('click', openLogoSheet);
+  $('#lg-tile').addEventListener('click', () => $('#lg-file').click());
+  $('#lg-pick').addEventListener('click', () => $('#lg-file').click());
+  $('#lg-file').addEventListener('change', ev => lgLoad(ev.target.files[0]));
+  $('#lg-size').addEventListener('input', lgRender);
+  ['#lg-name', '#lg-match'].forEach(s => $(s).addEventListener('input', lgRender));
+  const tile = $('#lg-tile');
+  tile.addEventListener('dragover', ev => { ev.preventDefault(); tile.classList.add('drag'); });
+  tile.addEventListener('dragleave', () => tile.classList.remove('drag'));
+  tile.addEventListener('drop', ev => { ev.preventDefault(); tile.classList.remove('drag'); lgLoad(ev.dataTransfer.files[0]); });
+  $('#lg-sheet').addEventListener('paste', ev => { const f = [...(ev.clipboardData?.files || [])][0]; if (f) { ev.preventDefault(); lgLoad(f); } });
+  $('#lg-sheet').addEventListener('submit', ev => { ev.preventDefault(); saveLogo(); });
+  $('#lg-del').addEventListener('click', removeLogo);
+  ['#lg-x', '#lg-cancel'].forEach(s => $(s).addEventListener('click', closeLogoSheet));
+  $('#lg-scrim').addEventListener('click', ev => { if (ev.target.id === 'lg-scrim') closeLogoSheet(); });
   $('#fx-add').addEventListener('click', () => openRuleSheet());
   $('#f-info-go').addEventListener('click', () => { const r = S.rules.find(x => x.id === S.editing?.recurring); if (r) openRuleSheet(r); });
   $('#scrim').addEventListener('click', ev => { if (ev.target.id === 'scrim') closeSheet(); });
   document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && !$('#lg-scrim').hidden) return closeLogoSheet();
     if (ev.key === 'Escape' && !$('#scrim').hidden) return closeSheet();
     if (ev.key === 'Escape' && !$('#cd-scrim').hidden) return closeCard();
     const cd = ev.target.closest && ev.target.closest('[data-card]');
