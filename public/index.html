@@ -370,10 +370,19 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .w-row.low .bal{color:#ffb27a}.w-row.low .bal small{color:#ffb27a;opacity:.85}
 .w-row .bal.set{font-family:var(--font);font-size:12px;font-weight:600;color:var(--ink-2);border:1px dashed var(--line-2);border-radius:999px;padding:3px 9px;align-self:flex-start}
 .w-row:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.cd-hero{position:relative;display:flex;flex-direction:column;align-items:center;padding:6px 0 4px}
+.cd-hero{position:relative;display:flex;flex-direction:column;align-items:center;padding:22px 0 4px}
 .cd-hero::before{content:"";position:absolute;left:50%;top:18%;width:70%;height:55%;transform:translateX(-50%);background:var(--glow);filter:blur(46px);opacity:.38;border-radius:50%;pointer-events:none}
 .cd-card{position:relative;width:min(300px,80%)}
 .cd-card .cc{--r:16px;--wm:17px;box-shadow:0 22px 44px -18px rgba(0,0,0,.8),inset 0 0 0 .5px rgba(255,255,255,.22)}
+/* 3D tilt: the card leans toward the pointer and a light sheen follows it */
+.cd-card{--rx:0deg;--ry:0deg;--mx:50%;--my:30%;--glare:0;perspective:900px;touch-action:pan-y}
+.cd-card .tilt{position:relative;transform:rotateX(var(--rx)) rotateY(var(--ry)) translateZ(0);transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.8,.2,1);will-change:transform;border-radius:16px}
+.cd-card.live .tilt{transition:transform .08s linear}
+.cd-card .tilt::after{content:"";position:absolute;inset:0;border-radius:16px;pointer-events:none;opacity:var(--glare);transition:opacity .4s;mix-blend-mode:soft-light;
+  background:radial-gradient(circle at var(--mx) var(--my),rgba(255,255,255,.75) 0%,rgba(255,255,255,.18) 28%,rgba(255,255,255,0) 60%)}
+.cd-card .tilt::before{content:"";position:absolute;inset:0;border-radius:16px;pointer-events:none;opacity:calc(var(--glare)*.55);transition:opacity .4s;z-index:1;mix-blend-mode:overlay;
+  background:linear-gradient(calc(var(--ry)*-6 + 115deg),transparent 30%,rgba(255,255,255,.35) 48%,transparent 62%)}
+.cd-card.live .cc{box-shadow:calc(var(--ry)*-1.4) calc(var(--rx)*1.4 + 26px) 46px -18px rgba(0,0,0,.85),inset 0 0 0 .5px rgba(255,255,255,.22)}
 .cd-amt{position:relative;margin-top:22px;font-family:var(--numfont);font-size:44px;font-weight:600;letter-spacing:-.03em;line-height:1;font-feature-settings:"tnum" 1}
 .cd-amt small{font-size:.5em;font-weight:500;color:var(--ink-3);margin-right:2px;vertical-align:.5em}
 .cd-sub{position:relative;margin-top:8px;font-size:13.5px;color:var(--ink-3);text-align:center}
@@ -1457,7 +1466,7 @@ function openCard(k) {
   $('#cd-title').textContent = a.short + (a.l4 ? ' •' + a.l4 : '');
   $('#cd-body').innerHTML = `
     <div class="cd-hero" style="--glow:${a.bar}">
-      <div class="cd-card">${payCard(k)}</div>
+      <div class="cd-card"><div class="tilt">${payCard(k)}</div></div>
       <div class="cd-amt num"><small>¥</small>${Number(m.total).toLocaleString('en-US')}</div>
       <div class="cd-sub"><b>${pct}%</b> of all your ${esc(mon)} spending</div>
     </div>
@@ -1489,7 +1498,7 @@ function openWallet(k) {
   $('#cd-title').textContent = a.short;
   $('#cd-body').innerHTML = `
     <div class="cd-hero" style="--glow:${a.bar}">
-      <div class="cd-card">${payCard(k)}</div>
+      <div class="cd-card"><div class="tilt">${payCard(k)}</div></div>
       ${b ? `<div class="cd-amt num${low ? ' low' : ''}"><small>¥</small>${b.now.toLocaleString('en-US')}</div>
         <div class="cd-sub">${low ? '<b>Running low.</b> ' : ''}Left on the card${since ? `, after ${since} since ${esc(atLabel(b.at))}` : ''}</div>`
       : `<div class="cd-amt num dim">No balance yet</div><div class="cd-sub">Type what the card shows now and Kakeibo keeps it up to date as you pay and top up</div>`}
@@ -1556,7 +1565,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.41';
+const BUILD = '2026-12-04.42';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -2779,6 +2788,18 @@ function bind() {
     if (cd && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); openCard(cd.dataset.card); }
   });
   $('#cd-scrim').addEventListener('click', ev => { if (ev.target.id === 'cd-scrim') closeCard(); });
+  // Card sheet: tilt the card toward the pointer (mouse hover, or a finger dragging across it)
+  const tiltOff = matchMedia('(prefers-reduced-motion: reduce)');
+  const tiltSet = (c, ev) => {
+    const r = c.getBoundingClientRect(), x = Math.min(Math.max((ev.clientX - r.left) / r.width, 0), 1), y = Math.min(Math.max((ev.clientY - r.top) / r.height, 0), 1);
+    c.style.setProperty('--ry', ((x - .5) * 22).toFixed(2) + 'deg'); c.style.setProperty('--rx', ((.5 - y) * 16).toFixed(2) + 'deg');
+    c.style.setProperty('--mx', (x * 100).toFixed(1) + '%'); c.style.setProperty('--my', (y * 100).toFixed(1) + '%'); c.style.setProperty('--glare', '1');
+  };
+  const tiltReset = c => { c.classList.remove('live'); ['--rx', '--ry', '--mx', '--my', '--glare'].forEach(v => c.style.removeProperty(v)); };
+  $('#cd-scrim').addEventListener('pointermove', ev => { const c = ev.target.closest('.cd-card'); if (!c || tiltOff.matches) return; c.classList.add('live'); tiltSet(c, ev); });
+  $('#cd-scrim').addEventListener('pointerout', ev => { const c = ev.target.closest('.cd-card'); if (c && !c.contains(ev.relatedTarget)) tiltReset(c); });
+  $('#cd-scrim').addEventListener('pointercancel', ev => { const c = ev.target.closest('.cd-card'); if (c) tiltReset(c); });
+  $('#cd-scrim').addEventListener('pointerup', ev => { const c = ev.target.closest('.cd-card'); if (c && ev.pointerType !== 'mouse') tiltReset(c); });
   $('#cd-x').addEventListener('click', closeCard);
   document.addEventListener('submit', ev => { const f = ev.target.closest && ev.target.closest('.cd-balf'); if (!f) return; ev.preventDefault(); saveBalance(f.dataset.bal, f.elements.amount.value); });
 }
