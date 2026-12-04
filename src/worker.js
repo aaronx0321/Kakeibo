@@ -127,6 +127,39 @@ async function handleLogin(req, env) {
   });
 }
 
+// POST /api/logos {brands:[{slug, si, lc}]}: for each brand we have no logo for, fetch its simple-icons glyph, set it in the
+// brand colour on white (like the PNG logos) and keep it in KV as logos/<slug>.svg. Replies {added:[slug], missed:[slug]}.
+const SLUG = /^[a-z0-9-]{1,40}$/, SI = /^[a-z0-9]{1,40}$/, COLOR = /^#[0-9a-fA-F]{6}$/;
+async function glyphOf(si) {
+  for (const u of [`https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/${si}.svg`, `https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/${si}.svg`]) {
+    try {
+      const r = await fetch(u, { cf: { cacheTtl: 86400 } });
+      const t = r.ok ? await r.text() : '';
+      if (t.length > 0 && t.length < 20000 && /^\s*<svg[^>]*viewBox="0 0 24 24"/.test(t) && !/<script|onload|<foreignObject/i.test(t)) return t.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>[\s\S]*$/, '').replace(/<title>[\s\S]*?<\/title>/, '');
+    } catch (_) {}
+  }
+  return null;
+}
+async function handleLogos(req, env, url) {
+  if (req.method !== 'POST') return json(405, { error: 'POST only' });
+  const origin = req.headers.get('Origin');
+  if (req.headers.get('X-Kakeibo') !== '1' || (origin && origin !== url.origin)) return json(403, { error: 'forbidden' });
+  const body = await req.json().catch(() => null);
+  const list = body && Array.isArray(body.brands) ? body.brands.slice(0, 12) : [];
+  const added = [], missed = [];
+  for (const b of list) {
+    if (!b || !SLUG.test(b.slug || '') || !SI.test(b.si || '') || !COLOR.test(b.lc || '#000000')) continue;
+    if (await env.KV.get('logo:' + b.slug)) { added.push(b.slug); continue; }
+    if (await env.KV.get('logomiss:' + b.slug)) { missed.push(b.slug); continue; }
+    const g = await glyphOf(b.si);
+    if (!g) { await env.KV.put('logomiss:' + b.slug, '1', { expirationTtl: 86400 }); missed.push(b.slug); continue; }
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="#fff"/><g fill="${b.lc || '#000000'}" transform="translate(4.32 4.32) scale(.64)">${g}</g></svg>`;
+    await env.KV.put('logo:' + b.slug, svg);
+    added.push(b.slug);
+  }
+  return json(200, { added, missed });
+}
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -168,6 +201,14 @@ export default {
       })());
       return json(200, { ok: true, expenses: data.expenses.length, version: r.ver });
     }
+
+    // Brand logos fetched on Refresh are kept in KV and served next to the logos shipped with the app.
+    const lm = path.match(/^\/logos\/([a-z0-9-]{1,40})\.svg$/);
+    if (lm) {
+      const svg = await env.KV.get('logo:' + lm[1]);
+      return svg ? new Response(svg, { headers: { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' } }) : new Response('not found', { status: 404 });
+    }
+    if (path === '/api/logos') return handleLogos(req, env, url);
 
     const res = await env.ASSETS.fetch(req);
     if (path === '/' || path.endsWith('.html')) {

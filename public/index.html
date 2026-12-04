@@ -1020,13 +1020,13 @@ const catOrder = c => { const i = CATS.findIndex(x => x.id === c); return i < 0 
 
 const TRAIN = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3l1.5 2.5h-2.3L14.8 17H9.2l-1.4 2.5H5.5L7 17a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm-1 4v4h12V7H6Zm2 7.6a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Zm8 0a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z"/></svg>';
 const BRANDS = [
-  { re: /mcdonald|マクドナルド|マック/i, name: "McDonald's", logo: 'mcdonalds', bg: '#DB0007', fg: '#FFBC0D', t: 'M' },
-  { re: /starbucks|スターバックス|スタバ/i, name: 'Starbucks', logo: 'starbucks', bg: '#006241', fg: '#FFFFFF', t: 'S' },
+  { re: /mcdonald|マクドナルド|マック/i, name: "McDonald's", logo: 'mcdonalds', si: 'mcdonalds', lc: '#FFC72C', bg: '#DB0007', fg: '#FFBC0D', t: 'M' },
+  { re: /starbucks|スターバックス|スタバ/i, name: 'Starbucks', logo: 'starbucks', si: 'starbucks', lc: '#006241', bg: '#006241', fg: '#FFFFFF', t: 'S' },
   { re: /familymart|ファミリーマート|ファミマ/i, name: 'FamilyMart', logo: 'familymart', bg: 'linear-gradient(180deg,#0BA14B 0 52%,#0A6CB8 52% 100%)', fg: '#FFFFFF', t: 'F' },
   { re: /7-?eleven|セブン/i, name: '7-Eleven', logo: '7-eleven', bg: '#F58220', fg: '#FFFFFF', t: '7' },
   { re: /lawson|ローソン/i, name: 'Lawson', logo: 'lawson', bg: '#0068B7', fg: '#FFFFFF', t: 'L' },
   { re: /muji|無印/i, name: 'MUJI', logo: 'muji', bg: '#7F0019', fg: '#FFFFFF', t: '無' },
-  { re: /uniqlo|ユニクロ/i, name: 'UNIQLO', logo: 'uniqlo', bg: '#E60012', fg: '#FFFFFF', t: 'U' },
+  { re: /uniqlo|ユニクロ/i, name: 'UNIQLO', logo: 'uniqlo', si: 'uniqlo', lc: '#FF0000', bg: '#E60012', fg: '#FFFFFF', t: 'U' },
   { re: /鼎泰丰|鼎泰豐|din tai fung/i, name: '鼎泰丰', logo: 'dintaifung', bg: '#9E1B22', fg: '#FFFFFF', t: '鼎' },
   { re: /magic tea|茶之魔手/i, name: 'MAGIC TEA', logo: 'magictea', bg: '#1E1E1E', fg: '#F2C14E', t: '茶' },
   { re: /横丁/, name: null, bg: '#B45309', fg: '#FFFFFF', t: '横' },
@@ -1037,11 +1037,48 @@ const BRANDS = [
   { re: /yoshinoya|吉野家/i, name: '吉野家', logo: 'yoshinoya', bg: '#F47A00', fg: '#FFFFFF', t: '吉' },
   { re: /sukiya|すき家/i, name: 'すき家', logo: 'sukiya', bg: '#E50012', fg: '#FFFFFF', t: 'す' },
   { re: /matsumoto ?kiyoshi|マツキヨ|マツモトキヨシ/i, name: 'マツキヨ', logo: 'matsukiyo', bg: '#FFE600', fg: '#004EA2', t: 'マ' },
-  { re: /apple/i, name: 'Apple', logo: 'apple', bg: '#1D1D1F', fg: '#FFFFFF', t: '' },
+  { re: /apple ?music|アップルミュージック/i, name: 'Apple Music', logo: 'applemusic', si: 'applemusic', lc: '#FA243C', bg: '#FA243C', fg: '#FFFFFF', t: '♪' },
+  { re: /ikea|イケア/i, name: 'IKEA', logo: 'ikea', si: 'ikea', lc: '#0058A3', bg: '#0058A3', fg: '#FFDA1A', t: 'I' },
+  { re: /nike|ナイキ/i, name: 'Nike', logo: 'nike', si: 'nike', lc: '#111111', bg: '#111111', fg: '#FFFFFF', t: 'N' },
+  { re: /adidas|アディダス/i, name: 'adidas', logo: 'adidas', si: 'adidas', lc: '#000000', bg: '#000000', fg: '#FFFFFF', t: 'a' },
+  { re: /h&m|h＆m|エイチ・?アンド・?エム/i, name: 'H&M', logo: 'hm', si: 'handm', lc: '#E50010', bg: '#E50010', fg: '#FFFFFF', t: 'H' },
+  { re: /zara|ザラ/i, name: 'ZARA', logo: 'zara', si: 'zara', lc: '#000000', bg: '#000000', fg: '#FFFFFF', t: 'Z' },
+  { re: /uber ?eats|ウーバーイーツ/i, name: 'Uber Eats', logo: 'ubereats', si: 'ubereats', lc: '#06C167', bg: '#06C167', fg: '#FFFFFF', t: 'U' },
+  { re: /\buber\b|ウーバー/i, name: 'Uber', logo: 'uber', si: 'uber', lc: '#000000', bg: '#000000', fg: '#FFFFFF', t: 'U' },
+  { re: /netflix|ネットフリックス/i, name: 'Netflix', logo: 'netflix', si: 'netflix', lc: '#E50914', bg: '#E50914', fg: '#FFFFFF', t: 'N' },
+  { re: /spotify|スポティファイ/i, name: 'Spotify', logo: 'spotify', si: 'spotify', lc: '#1DB954', bg: '#1DB954', fg: '#FFFFFF', t: 'S' },
+  { re: /playstation|プレイステーション/i, name: 'PlayStation', logo: 'playstation', si: 'playstation', lc: '#003791', bg: '#003791', fg: '#FFFFFF', t: 'P' },
+  { re: /steam|スチーム/i, name: 'Steam', logo: 'steam', si: 'steam', lc: '#000000', bg: '#171A21', fg: '#FFFFFF', t: 'S' },
+  { re: /rakuten|楽天/i, name: 'Rakuten', logo: 'rakuten', si: 'rakuten', lc: '#BF0000', bg: '#BF0000', fg: '#FFFFFF', t: '楽' },
+  { re: /kfc|ケンタッキー/i, name: 'KFC', logo: 'kfc', si: 'kfc', lc: '#F40027', bg: '#F40027', fg: '#FFFFFF', t: 'K' },
+  { re: /burger ?king|バーガーキング/i, name: 'Burger King', logo: 'burgerking', si: 'burgerking', lc: '#D62300', bg: '#D62300', fg: '#FFFFFF', t: 'B' },
+  { re: /apple/i, name: 'Apple', logo: 'apple', si: 'apple', lc: '#000000', bg: '#1D1D1F', fg: '#FFFFFF', t: '' },
 ];
 const LOGO_MISSING = new Set();
 const REP = '<svg class="rep" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>';
-document.addEventListener('error', ev => { const im = ev.target; if (im && im.dataset && im.dataset.logo) { LOGO_MISSING.add(im.dataset.logo); im.remove(); } }, true);
+// A logo is looked up as logos/<slug>.png (shipped with the app), then logos/<slug>.svg (fetched online on Refresh); otherwise the monogram stays.
+document.addEventListener('error', ev => {
+  const im = ev.target; if (!(im && im.dataset && im.dataset.logo)) return;
+  if (im.dataset.try !== 'svg') { im.dataset.try = 'svg'; im.src = 'logos/' + im.dataset.logo + '.svg'; return; }
+  LOGO_MISSING.add(im.dataset.logo); im.remove();
+}, true);
+const LOGO_TRIED_KEY = 'kakeibo.logoTried';
+// Refresh: any brand we recognise but have no logo for (new expenses included) is asked of the server once a day.
+async function syncLogos() {
+  if (!SRV.on || !SRV.cloud) return;
+  let tried = {}; try { tried = JSON.parse(localStorage.getItem(LOGO_TRIED_KEY)) || {}; } catch (_) {}
+  const now = Date.now(), seen = new Map();
+  for (const e of S.items) { const b = brandOf(e); if (b && b.logo && b.si && LOGO_MISSING.has(b.logo) && !(now - (tried[b.logo] || 0) < 864e5)) seen.set(b.logo, { slug: b.logo, si: b.si, lc: b.lc || b.bg }); }
+  if (!seen.size) return 0;
+  seen.forEach((_, k) => { tried[k] = now; }); try { localStorage.setItem(LOGO_TRIED_KEY, JSON.stringify(tried)); } catch (_) {}
+  try {
+    const r = await fetch('api/logos', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Kakeibo': '1' }, body: JSON.stringify({ brands: [...seen.values()].slice(0, 12) }) });
+    const j = await r.json(); const added = (j && j.added) || [];
+    added.forEach(k => LOGO_MISSING.delete(k));
+    if (added.length) render();
+    return added.length;
+  } catch (_) { return 0; }
+}
 const isTrain = e => e.category === 'Transport' && /駅|→|suica|train|jr|metro/i.test((e.merchant || '') + ' ' + (e.note || ''));
 function brandOf(e) {
   const m = e.merchant || '';
@@ -1340,7 +1377,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.22';
+const BUILD = '2026-12-04.23';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -1390,12 +1427,15 @@ async function srvDetect() {
     try {
       if (hasLocal()) await srvSave(); else await srvPull();
       if (await newBuildAvailable()) { toast('Updating to the new version…'); setTimeout(() => location.reload(), 400); return; }
-      toast('Up to date');
+      await new Promise(r => setTimeout(r, 900));   // give the logo images a moment to report which ones are missing
+      const n = await syncLogos();
+      toast(n ? 'Up to date. Added ' + n + ' brand logo' + (n === 1 ? '' : 's') : 'Up to date');
     }
     catch (_) { toast("Couldn't refresh. Check your connection."); }
   });
   try { await srvPull(); } catch (_) {}
   if (hasLocal()) srvSave();
+  setTimeout(() => syncLogos(), 2500);
   const refresh = () => { if (!SRV.busy && !hasLocal() && document.visibilityState === 'visible') srvPull().catch(() => {}); };
   window.addEventListener('focus', refresh);
   document.addEventListener('visibilitychange', async () => {
