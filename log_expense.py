@@ -9,6 +9,9 @@ to kakeibo.aaronxuhaoyun.workers.dev.
       "category":"Groceries","amount":141,"method":"Suica","note":"Water"}' [more json ...]
 
 id is filled in (eYYYYMMDD-NN) and kind defaults to "expense". Existing entries are never changed.
+Top-ups: kind "transfer", method = where the money came from, "to" = the prepaid/IC card topped up
+(e.g. {"merchant":"FamiPay top-up","kind":"transfer","method":"SMBC","to":"FamiPay",...}). The app uses "to"
+to keep that card's balance up to date.
 Skips an entry that matches an existing one on date+merchant+amount+time.
 """
 import json, os, sys, urllib.request, urllib.error, datetime

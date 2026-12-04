@@ -131,6 +131,7 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .cats{grid-column:span 5}
 .recent{grid-column:span 7}
 .methods{grid-column:span 4}
+.wallets{grid-column:span 4}
 .signals{grid-column:span 4}
 .merchants{grid-column:span 4}
 
@@ -320,6 +321,24 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .scrim{position:fixed;inset:0;z-index:40;overscroll-behavior:contain;background:rgba(8,16,12,.38);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px}
 .sheet{width:min(480px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:20px 22px 22px;box-shadow:0 30px 80px -20px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain;animation:rise .22s cubic-bezier(.2,.8,.2,1)}
 .cd-sheet{gap:0}
+.cd-amt.low{color:#ffb27a}
+.cd-amt.dim{font-size:20px;font-weight:600;color:var(--ink-2);letter-spacing:-.01em}
+.cd-balf{display:flex;gap:10px;align-items:stretch}
+.cd-balf .yen-in{flex:1;min-width:0;height:44px}
+.cd-balf .yen-in input{font-family:var(--numfont);font-size:17px;text-align:left}
+.cd-balf .btn{height:44px;white-space:nowrap}
+.cd-note{margin-top:10px;font-size:12.5px;color:var(--ink-3);line-height:1.45}
+.w-list{display:flex;flex-direction:column;gap:4px}
+.w-row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:14px;padding:8px;margin:0 -8px;border-radius:14px;cursor:pointer}
+.w-row .cc{--wm:8px;--r:7px}
+.w-row .nm{display:flex;flex-direction:column;gap:2px;min-width:0;font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w-row .nm small{font-weight:400;font-size:12px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis}
+.w-row .bal{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-family:var(--numfont);font-weight:600;font-size:18px;letter-spacing:-.01em}
+.w-row .bal small{font-family:var(--font);font-weight:400;font-size:11.5px;color:var(--ink-3);letter-spacing:0}
+.w-row.low .bal{color:#ffb27a}.w-row.low .bal small{color:#ffb27a;opacity:.85}
+.w-row .bal.set{font-family:var(--font);font-size:13px;font-weight:600;color:var(--ink-2);border:1px dashed var(--line-2);border-radius:999px;padding:5px 11px}
+@media (hover:hover){.w-row:hover{background:var(--card-2)}}
+.w-row:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .cd-hero{position:relative;display:flex;flex-direction:column;align-items:center;padding:6px 0 4px}
 .cd-hero::before{content:"";position:absolute;left:50%;top:18%;width:70%;height:55%;transform:translateX(-50%);background:var(--glow);filter:blur(46px);opacity:.38;border-radius:50%;pointer-events:none}
 .cd-card{position:relative;width:min(300px,80%)}
@@ -865,6 +884,7 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
         <article class="tile card cats" id="t-cats" data-tile="cats"></article>
         <article class="tile card recent" id="t-recent" data-tile="recent"></article>
         <article class="tile card methods" id="t-methods" data-tile="methods"></article>
+        <article class="tile card wallets" id="t-wallets" data-tile="wallets"></article>
         <article class="tile signals" id="t-signals" data-tile="signals"></article>
         <article class="tile card merchants" id="t-merchants" data-tile="merchants"></article>
         <article class="tile card heat" id="t-heat" data-tile="heat"></article>
@@ -948,7 +968,8 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
       <label class="field"><span id="f-date-l">Date</span><input type="date" id="f-date"></label>
       <label class="field" id="f-time-wrap"><span>Time</span><input type="text" id="f-time" inputmode="numeric" placeholder="e.g. 18:30" maxlength="8" autocomplete="off"></label>
     </div>
-    <label class="field"><span>Payment method</span><input id="f-method" list="dl-methods" placeholder="Suica, Cash, EPOS Card…" autocomplete="off"></label>
+    <label class="field"><span id="f-method-l">Payment method</span><input id="f-method" list="dl-methods" placeholder="Suica, Cash, EPOS Card…" autocomplete="off"></label>
+    <label class="field" id="f-to-wrap" hidden><span>Top up to</span><input id="f-to" list="dl-wallets" placeholder="Suica, PayPay, FamiPay…" autocomplete="off"></label>
     <label class="field"><span>Details</span><input id="f-note" placeholder="Optional" autocomplete="off"></label>
     <label class="repeat" id="f-repeat-wrap"><input type="checkbox" id="f-repeat"><span><b>Repeat every month</b><small>Logged automatically on this day each month, like rent or a subscription</small></span></label>
     <label class="repeat" id="f-est-wrap" hidden><input type="checkbox" id="f-est"><span><b>Amount varies</b><small>Set aside an estimate now, like electricity. Enter the real bill when it arrives.</small></span></label>
@@ -964,7 +985,7 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
   </form>
 </div>
 <datalist id="dl-merchants"></datalist>
-<datalist id="dl-methods"></datalist>
+<datalist id="dl-methods"></datalist><datalist id="dl-wallets"></datalist>
 <div class="toast" id="toast" role="status" hidden></div>
 <div class="tip htip" id="htip" hidden></div>
 
@@ -1077,10 +1098,10 @@ const S = {
    edits/additions by id, deletions as a list of ids, and the budget. */
 const LS_KEY = 'kakeibo.local.v1';
 const DEFAULT_BUDGET = { monthly: 0, categories: {} };
-function baseData() { const d = window.KAKEIBO_DATA || {}; return { expenses: Array.isArray(d.expenses) ? d.expenses : [], budget: d.budget || null, recurring: Array.isArray(d.recurring) ? d.recurring : [] }; }
+function baseData() { const d = window.KAKEIBO_DATA || {}; return { expenses: Array.isArray(d.expenses) ? d.expenses : [], budget: d.budget || null, recurring: Array.isArray(d.recurring) ? d.recurring : [], balances: d.balances && typeof d.balances === 'object' ? d.balances : {} }; }
 function loadLocal() {
-  try { const v = JSON.parse(localStorage.getItem(LS_KEY)); if (v && typeof v === 'object') return { edits: v.edits || {}, deleted: v.deleted || [], budget: v.budget || null, recurring: Array.isArray(v.recurring) ? v.recurring : null }; } catch (_) {}
-  return { edits: {}, deleted: [], budget: null, recurring: null };
+  try { const v = JSON.parse(localStorage.getItem(LS_KEY)); if (v && typeof v === 'object') return { edits: v.edits || {}, deleted: v.deleted || [], budget: v.budget || null, recurring: Array.isArray(v.recurring) ? v.recurring : null, balances: v.balances || null }; } catch (_) {}
+  return { edits: {}, deleted: [], budget: null, recurring: null, balances: null };
 }
 function saveLocal() { let ok = true; try { localStorage.setItem(LS_KEY, JSON.stringify(S.local)); } catch (_) { ok = false; } srvQueue(); return ok || SRV.on; }
 
@@ -1123,7 +1144,7 @@ const METHODS_VIEW_KEY = 'kakeibo.methodsView';
 function methodsView() { let v = 'wallet'; try { v = localStorage.getItem(METHODS_VIEW_KEY) || v; } catch (_) {} return ['rows', 'wallet', 'share'].includes(v) ? v : 'wallet'; }
 function renderMethods() {
   const D = S.methodsData; if (!D) return;
-  const { methods } = D, total = methods.reduce((a, m) => a + m.total, 0) || 1, view = methodsView();
+  const { methods } = D, total = D.total || 1, view = methodsView();
   const label = m => { const a = cardArt(m.k); return esc(a.short) + (a.l4 ? ' •' + a.l4 : ''); };
   const tap = m => `data-card="${esc(m.k)}" role="button" tabindex="0" aria-label="${esc(m.k)}: ${yen(m.total)}. Show details"`;
   const seg = `<div class="seg mseg" role="group" aria-label="Card view">${[['rows', 'Rows'], ['wallet', 'Wallet'], ['share', 'Share']].map(([k, t]) => `<button data-mview="${k}" aria-pressed="${view === k}">${t}</button>`).join('')}</div>`;
@@ -1145,9 +1166,9 @@ function renderMethods() {
         <div class="m-legend"><span>Share of spending</span><span class="num">${yen(total)}</span></div>
         <div class="m-grid">${methods.map(m => `<div class="m-item" ${tap(m)}>${payCard(m.k)}<div class="nm">${label(m)}</div><b class="num">${yen(m.total)}<small>${Math.round(m.total / total * 100)}%</small></b></div>`).join('')}</div>`;
     }
-    body += `<div class="m-foot"><span>${methods.length} in use<button type="button" class="link m-more" id="m-more" hidden></button></span><span class="num">${yen(total)} total</span></div>`;
+    body += `<div class="m-foot"><span>${methods.length} in use<button type="button" class="link m-more" id="m-more" hidden></button></span><span class="num">${yen(methods.reduce((a, m) => a + m.total, 0))} total</span></div>`;
   }
-  $('#t-methods').innerHTML = `<div class="tile-h"><h2>Payment methods</h2>${methods.length ? seg : ''}</div>${body}`;
+  $('#t-methods').innerHTML = `<div class="tile-h"><h2>Cards &amp; cash</h2>${methods.length ? seg : ''}</div>${body}`;
   fitMethods();
 }
 // Share view: fill whole rows of the grid for the tile's current width (two rows), then offer "Show all"
@@ -1168,16 +1189,65 @@ function fitMethods() {
   if (grid && !S.methodsAll && shown >= n) btn.hidden = true;
   btn.textContent = S.methodsAll ? 'Show fewer' : `Show all ${n}`;
 }
+/* ---------- prepaid & IC balances ----------
+   Stored-value cards (IC, QR, prepaid) keep a balance: the last amount Aaron set, with the time,
+   minus what was paid with the card after that, plus top-ups into it after that.
+   Entries without a time count as the start of their day. Top-ups name their card in `to`,
+   or say it in the merchant ("FamiPay top-up"). */
+const isWallet = k => ['IC', 'QR', 'Prepaid'].includes(cardArt(k).net);
+const whenKey = e => e.date + ' ' + (e.time || '00:00');
+function walletNames() {
+  const set = new Set(Object.keys(S.balances || {}));
+  S.items.forEach(e => { if (e.method && isWallet(e.method)) set.add(e.method); if (e.kind === 'transfer' && e.to) set.add(e.to); });
+  return [...set];
+}
+function topupTo(e) {
+  if (e.kind !== 'transfer') return null;
+  if (e.to) return e.to;
+  const m = String(e.merchant || '').match(/^(.+?)\s*(?:top[- ]?up|charge|チャージ)/i); if (!m) return null;
+  const n = m[1].trim().toLowerCase();
+  return walletNames().find(w => w.toLowerCase() === n) || walletNames().find(w => w.toLowerCase().startsWith(n)) || null;
+}
+const walletMoves = k => S.items.filter(e => e.method === k || topupTo(e) === k);
+function walletBalance(k) {
+  const a = (S.balances || {})[k]; if (!a || !Number.isFinite(+a.amount)) return null;
+  let spent = 0, added = 0;
+  for (const e of walletMoves(k)) {
+    if (whenKey(e) <= a.at) continue;
+    if (topupTo(e) === k) added += +e.amount || 0; else spent += +e.amount || 0;
+  }
+  return { now: Math.round(+a.amount - spent + added), set: Math.round(+a.amount), at: a.at, spent, added };
+}
+const LOW_BALANCE = 1000;
+const atLabel = at => { const [d, t] = at.split(' '); return dayLabel(d).replace(/^\w+, /, '') + (t ? ', ' + t : ''); };
+function renderWallets() {
+  const el = $('#t-wallets'); if (!el) return;
+  const ym = (S.methodsData && S.methodsData.ym) || ymOf(todayJST()), mon = MONTHS[+ym.slice(5) - 1];
+  const spentIn = k => S.items.filter(e => e.method === k && isSpend(e) && ymOf(e.date) === ym).reduce((a, e) => a + (+e.amount || 0), 0);
+  const ws = walletNames().map(k => ({ k, b: walletBalance(k), sp: spentIn(k), last: walletMoves(k).reduce((m, e) => whenKey(e) > m ? whenKey(e) : m, '') }))
+    .sort((x, y) => (y.b ? 1 : 0) - (x.b ? 1 : 0) || y.last.localeCompare(x.last));
+  const known = ws.filter(w => w.b), total = known.reduce((a, w) => a + w.b.now, 0);
+  const sub = known.length ? `${yen(total)} across ${known.length} card${known.length === 1 ? '' : 's'}` : 'Add a balance to each card to see what is left';
+  el.innerHTML = `<div class="tile-h"><div><h2>Prepaid &amp; IC</h2><div class="sub num">${sub}</div></div></div>
+    ${ws.length ? `<div class="w-list">${ws.map(w => {
+      const a = cardArt(w.k), low = w.b && w.b.now < LOW_BALANCE;
+      return `<div class="w-row${low ? ' low' : ''}" data-card="${esc(w.k)}" role="button" tabindex="0" aria-label="${esc(w.k)}: ${w.b ? 'balance ' + yen(w.b.now) : 'no balance yet'}. Show details">
+        ${payCard(w.k)}
+        <span class="nm">${esc(a.short)}<small>${w.sp ? `${yen(w.sp)} spent this month` : 'Not used this month'}</small></span>
+        ${w.b ? `<span class="bal num">${yen(w.b.now)}${low ? '<small>Running low</small>' : '<small>Left</small>'}</span>` : '<span class="bal set">Add balance</span>'}
+      </div>`; }).join('')}</div>` : '<div class="empty">No prepaid or IC cards yet.</div>'}`;
+}
 function openCard(k) {
+  if (isWallet(k)) return openWallet(k);
   const D = S.methodsData; if (!D) return;
-  const m = D.methods.find(x => x.k === k); if (!m) return;
-  const a = cardArt(k), total = D.methods.reduce((t, x) => t + x.total, 0) || 1;
+  const m = D.all.find(x => x.k === k); if (!m) return;
+  const a = cardArt(k), total = D.total || 1;
   const list = D.spend.filter(e => (e.method || 'Not recorded') === k).sort((x, y) => sortKey(y).localeCompare(sortKey(x)));
-  const pct = Math.round(m.total / total * 100), rank = D.methods.indexOf(m) + 1;
+  const pct = Math.round(m.total / total * 100), rank = D.all.indexOf(m) + 1;
   const biggest = list.reduce((b, e) => (Number(e.amount) > Number(b?.amount || -1) ? e : b), null);
   const mon = MONTHS[+D.ym.slice(5) - 1];
   // Where this card sits in the month's spending: every method as a segment, this one lit
-  const strip = D.methods.map(x => `<i class="${x.k === k ? 'on' : ''}" style="flex:${x.total} 1 0"></i>`).join('');
+  const strip = D.all.map(x => `<i class="${x.k === k ? 'on' : ''}" style="flex:${x.total} 1 0"></i>`).join('');
   // Which days it was used
   const nDays = new Date(Date.UTC(+D.ym.slice(0, 4), +D.ym.slice(5), 0)).getUTCDate(), t = todayJST();
   const perDay = new Map(); for (const e of list) perDay.set(e.date, (perDay.get(e.date) || 0) + (Number(e.amount) || 0));
@@ -1200,7 +1270,7 @@ function openCard(k) {
       <div class="cd-sub"><b>${pct}%</b> of all your ${esc(mon)} spending</div>
     </div>
     <div class="cd-sec" style="--c:${a.bar}">
-      <div class="cd-lab"><span>Next to your other methods</span><b>${ordinal(rank)} of ${D.methods.length} methods</b></div>
+      <div class="cd-lab"><span>Next to your other methods</span><b>${ordinal(rank)} of ${D.all.length} methods</b></div>
       <div class="cd-strip" aria-hidden="true">${strip}</div>
     </div>
     <div class="cd-sec" style="--c:${a.bar}">
@@ -1216,11 +1286,52 @@ function openCard(k) {
   $('#cd-scrim').hidden = false;
   $('#cd-x').focus({ preventScroll: true });
 }
+function openWallet(k) {
+  const D = S.methodsData || { all: [], total: 0, ym: ymOf(todayJST()) };
+  const a = cardArt(k), b = walletBalance(k), mon = MONTHS[+D.ym.slice(5) - 1];
+  const m = (D.all || []).find(x => x.k === k), total = D.total || 1;
+  const moves = walletMoves(k).sort((x, y) => sortKey(y).localeCompare(sortKey(x)));
+  const low = b && b.now < LOW_BALANCE;
+  const since = b ? [b.spent ? `${yen(b.spent)} spent` : '', b.added ? `${yen(b.added)} topped up` : ''].filter(Boolean).join(' and ') : '';
+  const strip = m ? (D.all.map(x => `<i class="${x.k === k ? 'on' : ''}" style="flex:${x.total} 1 0"></i>`).join('')) : '';
+  $('#cd-title').textContent = a.short;
+  $('#cd-body').innerHTML = `
+    <div class="cd-hero" style="--glow:${a.bar}">
+      <div class="cd-card">${payCard(k)}</div>
+      ${b ? `<div class="cd-amt num${low ? ' low' : ''}"><small>¥</small>${b.now.toLocaleString('en-US')}</div>
+        <div class="cd-sub">${low ? '<b>Running low.</b> ' : ''}Left on the card${since ? `, after ${since} since ${esc(atLabel(b.at))}` : ''}</div>`
+      : `<div class="cd-amt num dim">No balance yet</div><div class="cd-sub">Type what the card shows now and Kakeibo keeps it up to date as you pay and top up</div>`}
+    </div>
+    <div class="cd-sec">
+      <form class="cd-balf" data-bal="${esc(k)}">
+        <label class="yen-in"><span>¥</span><input name="amount" inputmode="numeric" autocomplete="off" placeholder="${b ? 'New balance' : 'Balance now'}" aria-label="Balance on ${esc(a.short)} in yen"></label>
+        <button type="submit" class="btn primary">${b ? 'Update' : 'Save balance'}</button>
+      </form>
+      ${b ? `<div class="cd-note">Last set to ${yen(b.set)} on ${esc(atLabel(b.at))}. Update it whenever the card shows a different amount.</div>` : ''}
+    </div>
+    ${m ? `<div class="cd-sec" style="--c:${a.bar}">
+      <div class="cd-lab"><span>Spent in ${esc(mon)}</span><b class="num">${yen(m.total)}, ${Math.round(m.total / total * 100)}% of all spending</b></div>
+      <div class="cd-strip" aria-hidden="true">${strip}</div>
+    </div>` : ''}
+    <div class="cd-sec">
+      <div class="cd-h"><h3>Payments and top-ups</h3>${moves.length ? `<button class="link" data-cd-ledger="${esc(k)}">Open in Ledger</button>` : ''}</div>
+      ${moves.length ? routeHTML(moves.slice(0, 8), true) : '<div class="empty">Nothing logged with this card yet.</div>'}
+    </div>`;
+  $('#cd-scrim').hidden = false;
+  $('#cd-x').focus({ preventScroll: true });
+}
+function saveBalance(k, v) {
+  const amount = parseYen(v);
+  if (!Number.isFinite(amount) || amount < 0 || String(v).trim() === '') { toast('Enter the balance in yen.'); return; }
+  S.local.balances = { ...(S.local.balances || {}), [k]: { amount, at: todayJST() + ' ' + nowTimeJST() } };
+  commit('Balance saved');
+  openWallet(k);
+}
 function closeCard() { $('#cd-scrim').hidden = true; }
 function cardToLedger(k) {
   const ym = S.methodsData?.ym || ymOf(todayJST());
   closeCard(); go('ledger');
-  $('#fl-method').value = k; $('#fl-kind').value = 'expense';
+  $('#fl-method').value = k; $('#fl-kind').value = isWallet(k) ? 'all' : 'expense';
   $('#fl-from').value = ym + '-01'; $('#fl-to').value = addDays(addMonths(ym, 1) + '-01', -1);
   renderLedger();
 }
@@ -1229,7 +1340,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.14';
+const BUILD = '2026-12-04.15';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -1238,8 +1349,8 @@ async function newBuildAvailable() {
   } catch (_) { return false; }
 }
 const SRV = { on: false, busy: false, again: false, t: null, cloud: false };
-const EMPTY_LOCAL = () => ({ edits: {}, deleted: [], budget: null, recurring: null });
-const hasLocal = () => !!(Object.keys(S.local.edits).length || S.local.deleted.length || S.local.budget || S.local.recurring);
+const EMPTY_LOCAL = () => ({ edits: {}, deleted: [], budget: null, recurring: null, balances: null });
+const hasLocal = () => !!(Object.keys(S.local.edits).length || S.local.deleted.length || S.local.budget || S.local.recurring || S.local.balances);
 function parseDataText(t) { const k = t.indexOf('window.KAKEIBO_DATA'); const b = t.slice(k); const v = JSON.parse(b.slice(b.indexOf('{'), b.lastIndexOf('}') + 1)); if (!v || !Array.isArray(v.expenses)) throw new Error('bad'); return v; }
 async function srvPull() {
   const r = await fetch('data.js?t=' + Date.now(), { cache: 'no-store' });
@@ -1329,10 +1440,11 @@ function rebuild() {
   for (const [id, e] of Object.entries(S.local.edits)) map.set(id, { ...e, id });
   for (const id of S.local.deleted) map.delete(id);
   S.items = [...map.values()].filter(validEntry).map(e => ({ ...e, amount: Math.round(+e.amount) }));
+  S.balances = { ...base.balances, ...(S.local.balances || {}) };
   const b = S.local.budget || base.budget || DEFAULT_BUDGET;
   const cats0 = { ...(b.categories || {}) };
   S.budget = { monthly: Object.values(cats0).reduce((a, v) => a + (+v || 0), 0), categories: cats0 };
-  const changes = Object.keys(S.local.edits).length + S.local.deleted.length + (S.local.budget ? 1 : 0) + (S.local.recurring ? 1 : 0);
+  const changes = Object.keys(S.local.edits).length + S.local.deleted.length + (S.local.budget ? 1 : 0) + (S.local.recurring ? 1 : 0) + (S.local.balances ? Object.keys(S.local.balances).length : 0);
   $('#store-info').textContent = changes ? `${changes} change${changes === 1 ? '' : 's'} not saved ${SRV.cloud ? 'online' : 'in data.js'} yet` : `${base.expenses.length} entries ${SRV.cloud ? 'saved online' : 'in data.js'}`;
 }
 function commit(msg) {
@@ -1351,6 +1463,7 @@ function dataJS() {
   const expenses = S.items.filter(e => !e.auto).sort((a, b) => sortKey(a).localeCompare(sortKey(b))).map(e => {
     const o = { id: e.id, date: e.date, time: e.time || null, merchant: e.merchant || '', category: e.category || 'Other', amount: e.amount, method: e.method || '', note: e.note || '', kind: e.kind === 'transfer' ? 'transfer' : 'expense' };
     if (e.recurring) o.recurring = e.recurring;
+    if (e.kind === 'transfer' && e.to) o.to = e.to;
     return o;
   });
   const body = { currency: 'JPY', timezone: 'Asia/Tokyo', budget: S.budget, expenses };
@@ -1367,6 +1480,7 @@ function dataJS() {
     'window.KAKEIBO_DATA = {\n' +
     '  "currency": "JPY",\n  "timezone": "Asia/Tokyo",\n' +
     '  "budget": ' + JSON.stringify(body.budget) + ',\n' +
+    '  "balances": ' + JSON.stringify(S.balances || {}) + ',\n' +
     '  "recurring": [' + (recurring.length ? '\n' + recurring.map(r => '    ' + JSON.stringify(r)).join(',\n') + '\n  ' : '') + '],\n' +
     '  "expenses": [\n' + expenses.map(e => '    ' + JSON.stringify(e)).join(',\n') + '\n  ]\n};\n';
 }
@@ -1586,8 +1700,10 @@ function renderOverview() {
     ${recent.length ? routeHTML(recent, true) : `<div class="empty"><b>Nothing logged in ${esc(monthLabel(ym))}</b>Tap Add expense, or send Claude a receipt.</div>`}`;
 
   // Methods: three views of the same data, drawn as payment cards
-  const methods = groupBy(spend, e => e.method || 'Not recorded');
-  S.methodsData = { methods, total, spend, ym };
+  const allMethods = groupBy(spend, e => e.method || 'Not recorded');
+  const methods = allMethods.filter(m => !isWallet(m.k));
+  S.methodsData = { methods, all: allMethods, total, spend, ym };
+  renderWallets();
   renderMethods();
 
   // Signals
@@ -1625,7 +1741,8 @@ const TILES = [
   { id: 'activity', name: 'Activity', desc: 'Spending by day, week or month' },
   { id: 'cats', name: 'Categories', desc: 'Share of spending by category' },
   { id: 'recent', name: 'Recent', desc: 'Your latest purchases as a route' },
-  { id: 'methods', name: 'Payment methods', desc: 'Where your money moves through' },
+  { id: 'methods', name: 'Cards & cash', desc: 'Spending by credit card and cash' },
+  { id: 'wallets', name: 'Prepaid & IC', desc: 'What is left on Suica, PayPay and other stored-value cards' },
   { id: 'signals', name: 'Signals', desc: 'Patterns worked out from your entries' },
   { id: 'merchants', name: 'Top merchants', desc: 'Where you spend the most' },
   { id: 'upcoming', name: 'Coming up', desc: 'Fixed costs due this month and when' },
@@ -1633,7 +1750,7 @@ const TILES = [
 ];
 // Widget sizes: S = quarter, M = half, L = full width. No entry = the tile's original size.
 const SIZES = { s: 'Small', m: 'Medium', l: 'Large' };
-const TILE_SIZES = { spend: 'ml', avg: 'sm', budget: 'sm', activity: 'ml', cats: 'ml', recent: 'ml', methods: 'sml', signals: 'sml', merchants: 'sml', heat: 'ml', upcoming: 'sml' };
+const TILE_SIZES = { spend: 'ml', avg: 'sm', budget: 'sm', activity: 'ml', cats: 'ml', recent: 'ml', methods: 'sml', wallets: 'sml', signals: 'sml', merchants: 'sml', heat: 'ml', upcoming: 'sml' };
 const LAYOUT_KEY = 'kakeibo.layout.v1';
 function loadLayout() {
   let v = null; try { v = JSON.parse(localStorage.getItem(LAYOUT_KEY)); } catch (_) {}
@@ -2088,6 +2205,8 @@ function setKind(k) {
   document.querySelectorAll('#f-kind button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === k)));
   $('#f-cat-wrap').hidden = k === 'transfer';
   $('#f-merchant').placeholder = k === 'transfer' ? 'e.g. Suica top-up' : 'e.g. FamilyMart';
+  $('#f-to-wrap').hidden = k !== 'transfer';
+  $('#f-method-l').textContent = k === 'transfer' ? 'Paid from' : 'Payment method';
 }
 function setCat(c) { S.cat = c; document.querySelectorAll('#f-cats button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cat === c))); }
 function sheetMode(mode) {
@@ -2126,6 +2245,7 @@ function openSheet(e) {
   $('#f-date').value = e?.date || todayJST();
   $('#f-time').value = e ? (e.time || '') : nowTimeJST();
   $('#f-method').value = e?.method || '';
+  $('#f-to').value = e ? (topupTo(e) || '') : '';
   $('#f-note').value = e?.note || '';
   setKind(e?.kind === 'transfer' ? 'transfer' : 'expense');
   setCat(e?.category && e.kind !== 'transfer' ? e.category : 'Eating out');
@@ -2174,7 +2294,7 @@ function saveSheet(ev) {
     date, time: time || null, merchant, amount,
     category: S.kind === 'transfer' ? 'Transfer' : S.cat,
     method: $('#f-method').value.trim(), note: $('#f-note').value.trim(),
-    kind: S.kind, ...(S.editing?.recurring ? { recurring: S.editing.recurring } : {}), createdAt: S.editing?.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString(),
+    kind: S.kind, ...(S.kind === 'transfer' && $('#f-to').value.trim() ? { to: $('#f-to').value.trim() } : {}), ...(S.editing?.recurring ? { recurring: S.editing.recurring } : {}), createdAt: S.editing?.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString(),
   };
   const wasEdit = !!S.editing;
   S.local.edits[id] = rec;
@@ -2226,6 +2346,7 @@ function fillLists() {
   const mt = [...new Set(S.items.map(e => e.method).filter(Boolean))].sort();
   $('#dl-merchants').innerHTML = ms.map(m => `<option value="${esc(m)}"></option>`).join('');
   $('#dl-methods').innerHTML = mt.map(m => `<option value="${esc(m)}"></option>`).join('');
+  $('#dl-wallets').innerHTML = walletNames().sort().map(m => `<option value="${esc(m)}"></option>`).join('');
   const fc = $('#fl-cat'), cv = fc.value;
   const used = [...new Set(S.items.filter(isSpend).map(e => e.category))].sort((a, b) => catOrder(a) - catOrder(b));
   const catOpts = [...new Set([...CATS.map(c => c.id), ...used])];
@@ -2251,6 +2372,7 @@ function bind() {
     const mv = ev.target.closest('[data-mview]'); if (mv) { try { localStorage.setItem(METHODS_VIEW_KEY, mv.dataset.mview); } catch (_) {} return renderMethods(); }
     const ru = ev.target.closest('[data-rule]'); if (ru) { const r = S.rules.find(x => x.id === ru.dataset.rule); if (r) openRuleSheet(r); return; }
     const cl = ev.target.closest('[data-cd-ledger]'); if (cl) return cardToLedger(cl.dataset.cdLedger);
+    if (ev.target.closest('.cd-balf')) return;
     const cd = ev.target.closest('[data-card]'); if (cd) return openCard(cd.dataset.card);
     const ed = ev.target.closest('[data-edit]'); if (ed) { const e = S.items.find(x => x.id === ed.dataset.edit); if (e) openSheet(e); }
   });
@@ -2409,6 +2531,7 @@ function bind() {
   });
   $('#cd-scrim').addEventListener('click', ev => { if (ev.target.id === 'cd-scrim') closeCard(); });
   $('#cd-x').addEventListener('click', closeCard);
+  document.addEventListener('submit', ev => { const f = ev.target.closest && ev.target.closest('.cd-balf'); if (!f) return; ev.preventDefault(); saveBalance(f.dataset.bal, f.elements.amount.value); });
 }
 
 function pickMonth() {
