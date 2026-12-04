@@ -734,7 +734,10 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.025em}
 .gauge .g-l{font-family:var(--font);font-size:11.5px;fill:var(--ink-3)}
 .budget .chip-wrap{align-items:center;text-align:center;gap:6px;margin:4px 0 auto;padding-top:0}
 .budget .chip-wrap .stat-sub{white-space:normal;text-wrap:balance;max-width:100%;overflow-wrap:anywhere}   /* .num is nowrap, which let this line run past the tile */
-.budget.size-m .gauge{max-width:210px}
+.budget.size-m .gauge{max-width:300px;padding-top:12px}
+.budget.size-m .chip-wrap{gap:9px}
+.budget.size-m .chip-wrap .chip{font-size:15px;padding:7px 16px}
+.budget.size-m .chip-wrap .stat-sub{font-size:15px}
 @media (max-width:640px){.gauge{max-width:150px}.budget .chip-wrap .stat-sub{display:none}}
 
 /* Chart reference labels */
@@ -1334,7 +1337,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.19';
+const BUILD = '2026-12-04.20';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
