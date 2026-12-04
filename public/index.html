@@ -831,9 +831,10 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
 .m-legend{display:flex;justify-content:space-between;color:var(--ink-3);font-size:12px;margin-bottom:18px}
 .m-split{display:flex;align-items:center;gap:10px;margin:6px 0 -4px;font-size:12px;color:var(--ink-3);font-weight:600}
 .m-split::before,.m-split::after{content:"";flex:1;height:1px;background:var(--line-2)}
-#t-methods{container-type:inline-size}
+#t-methods{container-type:inline-size;--tp:22px}
+@media (max-width:640px){#t-methods{--tp:18px}}
 /* Share: one scrolling row at every width, cards | prepaid split by a vertical line */
-.m-grid{display:flex;gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.m-grid{display:flex;gap:14px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 calc(var(--tp) * -1);padding:0 var(--tp) 2px;scroll-padding:0 var(--tp);-webkit-overflow-scrolling:touch}
 .m-grid::-webkit-scrollbar{display:none}
 .m-grid .m-item{flex:0 0 clamp(104px,22cqi,150px);min-width:0}
 .m-grid .m-split{flex:0 0 auto;flex-direction:column;margin:0 2px;gap:8px}
@@ -1541,7 +1542,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.33';
+const BUILD = '2026-12-04.34';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
