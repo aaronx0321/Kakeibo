@@ -811,6 +811,7 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
 .m-legend{display:flex;justify-content:space-between;color:var(--ink-3);font-size:12px;margin-bottom:18px}
 .m-split{display:flex;align-items:center;gap:10px;margin:6px 0 -4px;font-size:12px;color:var(--ink-3);font-weight:600}
 .m-split::before,.m-split::after{content:"";flex:1;height:1px;background:var(--line-2)}
+.m-grid .m-split{grid-column:1/-1;margin:4px 0 -2px}
 .m-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:14px 10px}
 .m-item .cc{--r:8px;--wm:9px}
 .m-item .nm{font-size:12px;color:var(--ink-2);margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1199,7 +1200,7 @@ function renderMethods() {
     } else {
       body = `<div class="m-ribbon">${methods.map(m => payCard(m.k, '', '', `--f:${m.total}`, tap(m))).join('')}</div>
         <div class="m-legend"><span>Share of spending</span><span class="num">${yen(total)}</span></div>
-        <div class="m-grid">${methods.map(m => `<div class="m-item" ${tap(m)}>${payCard(m.k)}<div class="nm">${label(m)}</div><b class="num">${yen(m.total)}<small>${Math.round(m.total / total * 100)}%</small></b></div>`).join('')}</div>`;
+        <div class="m-grid">${methods.map((m, i) => `${i === cards.length && wallets.length && cards.length ? '<div class="m-split wide"><span>Prepaid &amp; IC</span></div>' : ''}<div class="m-item" ${tap(m)}>${payCard(m.k)}<div class="nm">${label(m)}</div><b class="num">${yen(m.total)}<small>${Math.round(m.total / total * 100)}%</small></b></div>`).join('')}</div>`;
     }
     body += `<div class="m-foot"><span>${methods.length} in use<button type="button" class="link m-more" id="m-more" hidden></button></span><span class="num">${yen(methods.reduce((a, m) => a + m.total, 0))} total</span></div>`;
   }
@@ -1212,12 +1213,13 @@ function fitMethods() {
   const D = S.methodsData, n = D ? D.all.length : 0, grid = el.querySelector('.m-grid');
   let shown = Math.min(n, 6);
   if (grid) {
-    const items = [...grid.children];
+    const items = [...grid.children].filter(x => x.classList.contains('m-item')), split = grid.querySelector('.m-split');
     const cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length);
     let cap = cols * 2; if (cap < 6) cap = Math.ceil(6 / cols) * cols;
     if (n <= cap + 1) cap = n;            // never hide just one card
     shown = S.methodsAll ? n : Math.min(n, cap);
     items.forEach((x, i) => { x.hidden = i >= shown; });
+    if (split) split.hidden = items.findIndex(x => x.hidden) >= 0 && items.findIndex(x => x.hidden) <= items.indexOf(split.nextElementSibling);
   } else if (S.methodsAll) shown = n;
   const can = n > (grid ? shown : 6) || S.methodsAll;
   btn.hidden = !can || n <= 6 && !grid;
@@ -1377,7 +1379,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.23';
+const BUILD = '2026-12-04.24';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
