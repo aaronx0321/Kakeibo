@@ -780,6 +780,16 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.025em}
 .budget.size-m .chip-wrap .chip{font-size:15px;padding:7px 16px}
 .budget.size-m .chip-wrap .stat-sub{font-size:15px}
 @media (max-width:640px){.gauge{max-width:none}.budget .chip-wrap .stat-sub{display:none}}
+/* Phone: the chip row is hidden, so the gauge carries the pace and the daily limit, and sits centred in the tile */
+.gauge .g-p,.gauge .g-d{display:none}
+@media (max-width:640px){
+  .budget .gauge{margin:auto;padding-top:0}
+  .budget .gauge svg{overflow:visible}
+  .gauge .g-p,.gauge .g-d{display:inline}
+  .gauge .g-p{font-family:var(--font);font-size:12px;font-weight:600}
+  .gauge .g-p.ok{fill:var(--ok)}.gauge .g-p.warn{fill:var(--warn)}.gauge .g-p.bad{fill:var(--danger)}
+  .gauge .g-d{font-family:var(--numfont);font-size:11px;fill:var(--ink-3)}
+}
 
 /* Chart reference labels */
 .chart .rl{font-family:var(--numfont);font-size:11px;font-weight:600;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
@@ -1568,7 +1578,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.43';
+const BUILD = '2026-12-04.44';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -1898,6 +1908,8 @@ function renderOverview() {
         ${paceF ? `<circle cx="${px}" cy="${py}" r="2.6" fill="var(--ink)" opacity=".9"><title>Where an even pace would be today</title></circle>` : ''}
         <text class="g-v" x="100" y="90" text-anchor="middle" dominant-baseline="central">${BT ? yen(Math.abs(left)) : '—'}</text>
         <text class="g-l" x="100" y="115" text-anchor="middle" dominant-baseline="central">${!BT ? 'No budget set' : left >= 0 ? 'left of ' + yen(BT) : 'over budget'}</text>
+        ${BT ? `<text class="g-p ${total > B ? 'bad' : el && total > expected * 1.05 ? 'warn' : 'ok'}" x="100" y="139" text-anchor="middle" dominant-baseline="central">${total > B ? 'Over by ' + yen(total - B) : el && total > expected * 1.05 ? 'Ahead of pace' : 'On track'}</text>` : ''}
+        ${B && left > 0 && el ? `<text class="g-d" x="100" y="155" text-anchor="middle" dominant-baseline="central">${yen(left / daysLeft)} a day</text>` : ''}
       </svg>
     </div>
     <div class="chip-wrap">${chip}${B && left > 0 && el ? `<span class="stat-sub num">${yen(left / daysLeft)} a day for the rest of the month</span>` : ''}</div>`;
