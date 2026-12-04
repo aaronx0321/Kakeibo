@@ -128,7 +128,7 @@ async function handleLogin(req, env) {
 }
 
 // POST /api/logos {brands:[{slug, si, lc}]}: for each brand we have no logo for, fetch its simple-icons glyph, set it in the
-// brand colour on white (like the PNG logos) and keep it in KV (Brands of the World is tried first) as logos/<slug>.svg. Replies {added:[slug], missed:[slug]}.
+// brand colour on white (like the PNG logos) and keep it in KV (Wikidata/Commons is tried first) as logos/<slug>.svg. Replies {added:[slug], missed:[slug]}.
 const SLUG = /^[a-z0-9-]{1,40}$/, SI = /^[a-z0-9]{1,40}$/, COLOR = /^#[0-9a-fA-F]{6}$/;
 async function glyphOf(si) {
   for (const u of [`https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/${si}.svg`, `https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/${si}.svg`]) {
@@ -140,29 +140,32 @@ async function glyphOf(si) {
   }
   return null;
 }
-// Brands of the World: search the brand name, accept only a result whose alt text is "Logo of <name>" (so a loose match never
-// puts the wrong logo on a merchant), and keep that thumbnail as is.
+// Wikidata: find the entity whose label is exactly the brand name and use its logo image (P154) from Wikimedia Commons.
+// (Brands of the World answers 403 to Workers.) Exact label match only, so a loose match never puts a wrong logo on a merchant.
 const norm = t => String(t).toLowerCase().replace(/&amp;/g, '&').replace(/[^a-z0-9&]+/g, '');
-async function botwLogo(q) {
-  let why = '';
+const WD_HEADERS = { 'User-Agent': 'kakeibo-logo-sync/1.0 (personal expense tracker)', Accept: 'application/json' };
+async function wikidataLogo(q) {
   try {
-    const r = await fetch('https://www.brandsoftheworld.com/search/logo?search_api_views_fulltext=' + encodeURIComponent(q), { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; kakeibo)' }, cf: { cacheTtl: 86400 } });
-    if (!r.ok) return { why: 'search ' + r.status };
-    const html = await r.text(), want = norm(q), alts = [];
-    for (const m of html.matchAll(/<img\b[^>]*>/g)) {
-      const tag = m[0], alt = (tag.match(/alt="Logo of ([^"]{1,80})"/) || [])[1], src = (tag.match(/\bsrc="([^"]+)"/) || [])[1];
-      if (alt) alts.push(alt);
-      if (!alt || !src || norm(alt) !== want) continue;
-      const u = new URL(src, 'https://www.brandsoftheworld.com/');
-      if (u.protocol !== 'https:' || !/(^|\.)(brandsoftheworld\.com|cloudfront\.net)$/.test(u.hostname)) { why = 'host ' + u.hostname; continue; }
-      const ir = await fetch(u.href, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; kakeibo)' } });
+    const sr = await fetch('https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&language=en&uselang=en&limit=8&search=' + encodeURIComponent(q), { headers: WD_HEADERS, cf: { cacheTtl: 86400 } });
+    if (!sr.ok) return { why: 'wikidata search ' + sr.status };
+    const hits = ((await sr.json()).search || []).filter(h => norm(h.label || '') === norm(q) || (h.match && h.match.type === 'alias' && norm(h.match.text || '') === norm(q)));
+    if (!hits.length) return { why: 'wikidata: no entity named ' + q };
+    let why = 'wikidata: no logo image on ' + hits.map(h => h.id).join(',');
+    for (const h of hits.slice(0, 4)) {
+      const cr = await fetch('https://www.wikidata.org/w/api.php?action=wbgetclaims&format=json&property=P154&entity=' + encodeURIComponent(h.id), { headers: WD_HEADERS, cf: { cacheTtl: 86400 } });
+      if (!cr.ok) continue;
+      const claims = (await cr.json()).claims || {}, list = claims.P154 || [];
+      const pref = list.find(c => c.rank === 'preferred') || list[0];
+      const file = pref && pref.mainsnak && pref.mainsnak.datavalue && pref.mainsnak.datavalue.value;
+      if (!file || typeof file !== 'string') continue;
+      const ir = await fetch('https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(file) + '?width=192', { headers: { 'User-Agent': WD_HEADERS['User-Agent'] }, redirect: 'follow' });
       const type = (ir.headers.get('Content-Type') || '').split(';')[0];
-      if (!ir.ok || !/^image\/(png|gif|jpeg|webp)$/.test(type)) { why = 'image ' + ir.status + ' ' + type; continue; }
+      if (!ir.ok || !/^image\/(png|gif|jpeg|webp)$/.test(type)) { why = 'logo file ' + ir.status + ' ' + type; continue; }
       const buf = await ir.arrayBuffer();
-      if (buf.byteLength > 0 && buf.byteLength < 400000) return { buf, type };
-      why = 'size ' + buf.byteLength;
+      if (buf.byteLength > 0 && buf.byteLength < 400000) return { buf, type, from: h.id };
+      why = 'logo file size ' + buf.byteLength;
     }
-    return { why: why || (alts.length ? 'no exact match among ' + alts.slice(0, 4).join(' | ') : 'no results, page ' + html.length + ' bytes: ' + html.slice(0, 60).replace(/\s+/g, ' ')) };
+    return { why };
   } catch (e) { return { why: 'error ' + e.message }; }
 }
 async function handleLogos(req, env, url) {
@@ -176,7 +179,7 @@ async function handleLogos(req, env, url) {
     if (!b || !SLUG.test(b.slug || '') || !COLOR.test(b.lc || '#000000') || (b.si && !SI.test(b.si)) || (b.q && !/^[\x20-\x7e]{2,60}$/.test(b.q))) continue;
     if ((await env.KV.get('logo:' + b.slug)) || (await env.KV.get('logoimg:' + b.slug, 'arrayBuffer'))) { added.push(b.slug); continue; }
     if (await env.KV.get('logomiss:' + b.slug)) { missed.push(b.slug); continue; }
-    const bw = b.q ? await botwLogo(b.q) : null;
+    const bw = b.q ? await wikidataLogo(b.q) : null;
     if (bw && bw.why) why[b.slug] = bw.why;
     if (bw && bw.buf) { await env.KV.put('logoimg:' + b.slug, bw.buf, { metadata: { type: bw.type } }); added.push(b.slug); continue; }
     const g = b.si ? await glyphOf(b.si) : null;

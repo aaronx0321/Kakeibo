@@ -225,6 +225,7 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .mark svg{width:19px;height:19px}
 .mark{position:relative}
 .mark img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff}
+.mark img.fetched{object-fit:contain;padding:6%;box-sizing:border-box}
 .row .who{min-width:0}
 .row .who b{display:block;font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .who small{display:flex;align-items:center;gap:6px;color:var(--ink-3);font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -1070,7 +1071,7 @@ const REP = '<svg class="rep" viewBox="0 0 24 24" fill="none" stroke="currentCol
 // A logo is looked up as logos/<slug>.png (shipped with the app), then logos/<slug>.svg (fetched online on Refresh); otherwise the monogram stays.
 document.addEventListener('error', ev => {
   const im = ev.target; if (!(im && im.dataset && im.dataset.logo)) return;
-  if (im.dataset.try !== 'svg') { im.dataset.try = 'svg'; im.src = 'logos/' + im.dataset.logo + '.svg'; return; }
+  if (im.dataset.try !== 'svg') { im.dataset.try = 'svg'; im.classList.add('fetched'); im.src = 'logos/' + im.dataset.logo + '.svg'; return; }
   LOGO_MISSING.add(im.dataset.logo); im.remove();
 }, true);
 const LOGO_TRIED_KEY = 'kakeibo.logoTried';
@@ -1391,7 +1392,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.26';
+const BUILD = '2026-12-04.27';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
