@@ -80,7 +80,7 @@ function loginPage(msg = '') {
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d0d1a"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Kakeibo">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png"><title>Kakeibo</title>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png"><link rel="icon" href="/favicon.ico" sizes="any"><title>Kakeibo</title>
 <style>
 :root{--bg:#0b0b16;--card:#16162a;--line:#2a2a44;--ink:#f2f1fb;--ink3:#8e8ca8;--iris:#5B4FF5;--danger:#ff7a7a}
 *{box-sizing:border-box}html,body{margin:0;height:100%}
@@ -197,7 +197,7 @@ export default {
     const path = url.pathname;
 
     // Public: the login page and the home-screen icon.
-    if (path === '/apple-touch-icon.png' || path === '/icon-512.png') return env.ASSETS.fetch(req);
+    if (['/apple-touch-icon.png', '/icon-512.png', '/favicon.ico', '/favicon-32.png', '/favicon-192.png'].includes(path)) return env.ASSETS.fetch(req);
     if (path === '/login') return req.method === 'POST' ? handleLogin(req, env) : loginPage();
     if (path === '/logout') return new Response(null, { status: 303, headers: { Location: '/login', 'Set-Cookie': `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` } });
 
