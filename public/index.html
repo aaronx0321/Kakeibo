@@ -78,7 +78,7 @@ button{cursor:pointer}
 
 /* Shell */
 .app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh;max-width:1480px;margin:0 auto}
-.side{position:sticky;top:0;height:100vh;padding:28px 18px 24px max(18px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:28px}
+.side{position:sticky;top:0;height:100vh;height:100dvh;padding:calc(28px + env(safe-area-inset-top,0px)) 18px calc(24px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));box-sizing:border-box;display:flex;flex-direction:column;gap:28px}
 .brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:-.01em;padding:0 8px}
 .logo{width:30px;height:30px;border-radius:9px;background:var(--pine);display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--pine-line)}
 .logo svg{width:18px;height:18px}
@@ -290,8 +290,9 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .field{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--ink-2);font-weight:500;min-width:0}
 .field input{font-size:14px;color:var(--ink);font-weight:400;width:100%;background:var(--card-2)}
 /* iOS gives date inputs an intrinsic width that spills over the neighbouring field; pin them to their column */
-.field input[type=date]{display:block;min-width:0;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:left}
-.field input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
+.field input[type=date]{min-width:0;max-width:100%;box-sizing:border-box;line-height:36px;text-align:left}
+.field input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+.field input[type=date]::-webkit-datetime-edit{padding:0}
 .yen-in{display:flex;align-items:center;gap:4px;background:var(--card-2)}
 .yen-in span{color:var(--ink-3)}
 .yen-in input{border:0;background:transparent;outline:none;height:100%;width:100%;min-width:0;text-align:right;font-weight:600;color:var(--ink);padding:0}
@@ -331,16 +332,16 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .cd-balf .yen-in input{font-family:var(--numfont);font-size:17px;text-align:left}
 .cd-balf .btn{height:44px;white-space:nowrap}
 .cd-note{margin-top:10px;font-size:12.5px;color:var(--ink-3);line-height:1.45}
-.w-list{display:flex;flex-direction:column;gap:4px}
-.w-row{display:grid;grid-template-columns:minmax(104px,40%) minmax(0,1fr);align-items:center;gap:16px;padding:8px;margin:0 -8px;border-radius:14px;cursor:pointer}
-.w-row .cc{--wm:11px;--r:9px}   /* same card size and type as Cards & cash */
-.w-info{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
-.w-row .sp{min-width:0;font-size:12.5px;color:var(--ink-3);line-height:1.35}
-.w-row .bal{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-family:var(--numfont);font-weight:600;font-size:18px;letter-spacing:-.01em}
+.w-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:14px 10px}   /* same grid and card size as the Share view in Cards & cash */
+.w-row{display:block;min-width:0;border-radius:12px;cursor:pointer}
+.w-row .cc{--wm:9px;--r:8px}
+@media (hover:hover){.w-row:hover .cc{transform:translate3d(0,-2px,0)}.w-row .cc{transition:transform .2s cubic-bezier(.2,.8,.2,1)}}
+.w-info{display:flex;flex-direction:column;gap:1px;margin-top:7px;min-width:0}
+.w-row .bal{display:flex;align-items:baseline;gap:5px;font-family:var(--numfont);font-weight:600;font-size:14px;letter-spacing:-.01em;white-space:nowrap}
 .w-row .bal small{font-family:var(--font);font-weight:400;font-size:11.5px;color:var(--ink-3);letter-spacing:0}
+.w-row .sp{font-size:11.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .w-row.low .bal{color:#ffb27a}.w-row.low .bal small{color:#ffb27a;opacity:.85}
-.w-row .bal.set{font-family:var(--font);font-size:13px;font-weight:600;color:var(--ink-2);border:1px dashed var(--line-2);border-radius:999px;padding:5px 11px}
-@media (hover:hover){.w-row:hover{background:var(--card-2)}}
+.w-row .bal.set{font-family:var(--font);font-size:12px;font-weight:600;color:var(--ink-2);border:1px dashed var(--line-2);border-radius:999px;padding:3px 9px;align-self:flex-start}
 .w-row:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .cd-hero{position:relative;display:flex;flex-direction:column;align-items:center;padding:6px 0 4px}
 .cd-hero::before{content:"";position:absolute;left:50%;top:18%;width:70%;height:55%;transform:translateX(-50%);background:var(--glow);filter:blur(46px);opacity:.38;border-radius:50%;pointer-events:none}
@@ -403,7 +404,7 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 }
 @media (max-width:980px){
   .app{grid-template-columns:76px minmax(0,1fr)}
-  .side{padding:24px 12px 20px max(12px,env(safe-area-inset-left,0px));align-items:center}
+  .side{padding:calc(24px + env(safe-area-inset-top,0px)) 12px calc(20px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));align-items:center}
   .brand span:last-child,.nav button span,.side-foot .sync span{display:none}
   .nav button{justify-content:center;padding:11px}
   .spend{grid-column:span 12}.avg,.budget{grid-column:span 6}
@@ -1230,7 +1231,7 @@ function renderWallets() {
         ${payCard(w.k)}
         <div class="w-info">
           ${w.b ? `<span class="bal num">${yen(w.b.now)}${low ? '<small>Running low</small>' : '<small>Left</small>'}</span>` : '<span class="bal set">Add balance</span>'}
-          <span class="sp">${w.sp ? `<span class="num">${yen(w.sp)}</span> spent in ${mon}` : `Not used in ${mon}`}</span>
+          <span class="sp num">${w.sp ? `${yen(w.sp)} spent` : `Unused in ${mon}`}</span>
         </div>
       </div>`; }).join('')}</div>` : '<div class="empty">No prepaid or IC cards yet.</div>'}`;
 }
@@ -1337,7 +1338,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.20';
+const BUILD = '2026-12-04.21';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
