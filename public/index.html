@@ -289,10 +289,12 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .budget-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:var(--gap);align-items:start}
 .field{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:var(--ink-2);font-weight:500;min-width:0}
 .field input{font-size:14px;color:var(--ink);font-weight:400;width:100%;background:var(--card-2)}
-/* iOS gives date inputs an intrinsic width that spills over the neighbouring field; pin them to their column */
-.field input[type=date]{min-width:0;max-width:100%;box-sizing:border-box;line-height:36px;text-align:left}
-.field input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
-.field input[type=date]::-webkit-datetime-edit{padding:0}
+/* iOS ignores the width of a date input and lets it spill over the Time field. The box itself is the wrapper, which clips
+   whatever the input does inside it, so the two fields can never overlap. */
+.date-box{display:flex;align-items:center;height:38px;min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:10px;background:var(--card-2);box-sizing:border-box}
+.date-box input[type=date]{flex:1 1 0;min-width:0;width:100%;height:100%;border:0;border-radius:0;background:transparent;padding:0 10px;margin:0;font-size:14px;color:var(--ink);text-align:left}
+.date-box input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+.date-box input[type=date]::-webkit-datetime-edit{padding:0}
 .yen-in{display:flex;align-items:center;gap:4px;background:var(--card-2)}
 .yen-in span{color:var(--ink-3)}
 .yen-in input{border:0;background:transparent;outline:none;height:100%;width:100%;min-width:0;text-align:right;font-weight:600;color:var(--ink);padding:0}
@@ -963,7 +965,7 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
     <label class="field"><span>Merchant</span><input id="f-merchant" list="dl-merchants" placeholder="e.g. FamilyMart" autocomplete="off"></label>
     <div class="field" id="f-cat-wrap"><span>Category</span><div class="chips" id="f-cats"></div></div>
     <div class="row2">
-      <label class="field"><span id="f-date-l">Date</span><input type="date" id="f-date"></label>
+      <label class="field"><span id="f-date-l">Date</span><span class="date-box"><input type="date" id="f-date"></span></label>
       <label class="field" id="f-time-wrap"><span>Time</span><input type="text" id="f-time" inputmode="numeric" placeholder="e.g. 18:30" maxlength="8" autocomplete="off"></label>
     </div>
     <label class="field"><span id="f-method-l">Payment method</span><input id="f-method" list="dl-methods" placeholder="Suica, Cash, EPOS Card…" autocomplete="off"></label>
@@ -1338,7 +1340,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.21';
+const BUILD = '2026-12-04.22';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
