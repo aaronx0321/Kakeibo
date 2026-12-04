@@ -1203,7 +1203,11 @@ function brandOf(e) {
   for (const b of BRANDS) if (b.re.test(m)) return b;
   return null;
 }
+const TOPUP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5" stroke-width="1.8" opacity=".55"/><path d="M12 7.8v8.4M7.8 12h8.4"/></svg>';
 function markHTML(e) {
+  // A top-up wears the design of the card it tops up, with a plus where the card details would be
+  const dest = topupTo(e);
+  if (dest) { const a = cardArt(dest); return `<span class="mark cc t-${a.tex || 'grain'}" style="--bg:${a.bg};--ink-c:${a.ink};--r:11px" aria-hidden="true">${TOPUP}</span>`; }
   const b = brandOf(e);
   if (b) {
     // Optional real logo: drop a square PNG at logos/<slug>.png next to index.html. Falls back to the monogram.
@@ -1498,7 +1502,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.28';
+const BUILD = '2026-12-04.29';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
