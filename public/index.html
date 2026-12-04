@@ -757,6 +757,7 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.025em}
 .gauge .g-l{font-family:var(--font);font-size:11.5px;fill:var(--ink-3)}
 .budget .chip-wrap{align-items:center;text-align:center;gap:6px;margin:4px 0 auto;padding-top:0}
 .budget .chip-wrap .stat-sub{white-space:normal;text-wrap:balance;max-width:100%;overflow-wrap:anywhere}   /* .num is nowrap, which let this line run past the tile */
+.budget:not(.size-m):not(.size-l)>.label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* S size: no title, so the gauge sits centred (the label stays for screen readers) */
 .budget.size-m .gauge{max-width:300px;padding-top:12px}
 .budget.size-m .chip-wrap{gap:9px}
 .budget.size-m .chip-wrap .chip{font-size:15px;padding:7px 16px}
@@ -1297,7 +1298,7 @@ function cardArt(name) {
   if (n.includes('paypay credit')) return A({ tex: 'carbon', short: 'PayPay Card', ...credit, bg: 'linear-gradient(150deg,#55acdf,#3a97d4 50%,#2a7fbd)', bar: '#4aa3dc' });
   if (n.includes('au pay credit') || n.includes('au pay card')) return A({ short: 'au PAY card', tex: 'wave', ...credit, l4: l4 || '6009', net: 'VISA', bg: 'linear-gradient(150deg,#d9560f,#b84207 55%,#8f3204)', bar: '#d65a1a' });
   if (n.includes('epos')) return A({ short: 'EPOS', tex: 'brush', ...credit, l4: l4 || '6323', net: 'VISA', bg: 'linear-gradient(150deg,#e6e6e9,#cdced2 50%,#b4b5bb)', ink: DARK, bar: '#c4c5cc' });
-  if (n.includes('smbc') || n.includes('olive')) return A({ short: 'Olive', tex: 'hatch', ...credit, net: 'VISA', bg: 'linear-gradient(150deg,#d6eee5,#bfe2d5 55%,#a6d3c3)', ink: '#2c5547', bar: '#9fd3c0' });
+  if (n.includes('smbc') || n.includes('olive')) return A({ short: 'SMBC Olive', tex: 'hatch', ...credit, net: 'VISA', bg: 'linear-gradient(150deg,#d6eee5,#bfe2d5 55%,#a6d3c3)', ink: '#2c5547', bar: '#9fd3c0' });
   if (n.includes('suica')) return A({ short: 'Suica', tex: 'pin', net: 'IC', bg: 'linear-gradient(150deg,#93d14a,#74be2d 50%,#5aa31d)', bar: '#80c83a' });
   if (n.includes('pasmo')) return A({ short: 'PASMO', tex: 'pin', net: 'IC', bg: 'linear-gradient(150deg,#f5a8cb,#e872aa 55%,#d45a95)', bar: '#f08bb8' });
   if (n === 'paypay') return A({ short: 'PayPay', tex: 'dots', net: 'QR', bg: 'linear-gradient(150deg,#ff4767,#f0123c 55%,#cc0030)', bar: '#ff4d6d' });
@@ -1333,13 +1334,13 @@ function renderMethods() {
     if (view === 'rows') {
       body = `<div class="m-rows">${six.map((m, i) => `${i === cards.length && wallets.length && i < six.length ? '<div class="m-split"><span>Prepaid &amp; IC</span></div>' : ''}
         <div class="m-row" ${tap(m)}>${payCard(m.k)}<span class="nm">${label(m)}<small>${m.n}×</small></span><b class="num">${yen(m.total)}</b>
-        <div class="track"><i style="width:${(m.total / methods[0].total * 100).toFixed(1)}%;background:${cardArt(m.k).bar}"></i></div></div>`).join('')}</div>`;
+        <div class="track"><i style="width:${(m.total / (methods[0].total || 1) * 100).toFixed(1)}%;background:${cardArt(m.k).bar}"></i></div></div>`).join('')}</div>`;
     } else {
-      body = `<div class="m-ribbon">${methods.map(m => payCard(m.k, '', '', `--f:${m.total}`, tap(m))).join('')}</div>
+      body = `<div class="m-ribbon">${methods.filter(m => m.total > 0).map(m => payCard(m.k, '', '', `--f:${m.total}`, tap(m))).join('')}</div>
         <div class="m-legend"><span>Share of spending</span><span class="num">${yen(total)}</span></div>
         <div class="m-grid">${methods.map((m, i) => `${i === cards.length && wallets.length && cards.length ? '<div class="m-split wide"><span>Prepaid &amp; IC</span></div>' : ''}<div class="m-item" ${tap(m)}>${payCard(m.k)}<div class="nm">${label(m)}</div><b class="num">${yen(m.total)}<small>${Math.round(m.total / total * 100)}%</small></b></div>`).join('')}</div>`;
     }
-    body += `<div class="m-foot"><span>${methods.length} in use<button type="button" class="link m-more" id="m-more" hidden></button></span><span class="num">${yen(methods.reduce((a, m) => a + m.total, 0))} total</span></div>`;
+    body += `<div class="m-foot"><span>${methods.filter(m => m.total > 0).length} in use<button type="button" class="link m-more" id="m-more" hidden></button></span><span class="num">${yen(methods.reduce((a, m) => a + m.total, 0))} total</span></div>`;
   }
   $('#t-methods').innerHTML = `<div class="tile-h"><h2>Cards &amp; cash</h2>${methods.length ? seg : ''}</div>${body}`;
   fitMethods();
@@ -1542,7 +1543,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.35';
+const BUILD = '2026-12-04.36';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -1912,6 +1913,8 @@ function renderOverview() {
 
   // Methods: three views of the same data, drawn as payment cards
   const allMethods = groupBy(spend, e => e.method || 'Not recorded');
+  // A card that only funds top-ups (e.g. SMBC Olive) has no spending, but it still belongs in the tile
+  S.items.forEach(e => { if (e.kind === 'transfer' && e.method && e.method !== 'Not recorded' && !allMethods.some(m => m.k === e.method)) allMethods.push({ k: e.method, total: 0, n: 0, sample: e }); });
   const methods = allMethods.filter(m => !isWallet(m.k));
   S.methodsData = { methods, all: allMethods, total, spend, ym };
   renderWallets();
