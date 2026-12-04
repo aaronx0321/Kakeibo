@@ -317,7 +317,9 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .bcat .track i{display:block;height:100%;border-radius:6px}
 .bcat .yen-in{grid-column:2;grid-row:1/4;height:38px}
 .p-note{color:var(--ink-3);font-size:12.5px;margin:4px 0 14px}
-.fixed-card{margin-top:var(--gap)}
+.budget-grid{grid-template-rows:auto 1fr}
+.b-cats-card{grid-column:2;grid-row:1 / span 2}
+.fixed-card{grid-column:1;grid-row:2;align-self:start}
 .bleg{display:flex;flex-direction:column;gap:3px;margin-top:8px;font-size:12px;color:var(--ink-3)}
 .bleg span{display:flex;align-items:center;gap:6px;white-space:nowrap;min-width:0}
 .bleg i{width:8px;height:8px;border-radius:2px;flex:none}
@@ -444,7 +446,7 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
   .brand span:last-child,.nav button span,.side-foot .sync span{display:none}
   .nav button{justify-content:center;padding:11px}
   .spend{grid-column:span 12}.avg,.budget{grid-column:span 6}
-  .budget-grid{grid-template-columns:minmax(0,1fr)}
+  .budget-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.budget-grid>.b-cats-card,.budget-grid>.fixed-card{grid-column:auto;grid-row:auto}
 }
 @media (max-width:640px){
   .app{display:block}
@@ -553,6 +555,7 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.025em}
 .row .val small{margin-top:1px}
 .row:hover{background:color-mix(in srgb,var(--card-2) 80%,transparent)}
 .row.fixed::before{left:56px}
+.fixed-card .row .who small{flex-wrap:wrap;row-gap:1px}.fixed-card .row .who small>.m-cat{flex-basis:100%}.fixed-card .row .who small>.m-cat+span{margin-left:0;padding-left:0}.fixed-card .row .who small>.m-cat+span::before{display:none}
 .day-h{text-transform:none;letter-spacing:-.005em;font-size:13.5px;color:var(--ink);padding:18px 8px 6px 4px}
 .day-h span:first-child{display:flex;align-items:baseline;gap:8px}
 .day-h em{font-style:normal;font-weight:500;color:var(--ink-3);font-size:12.5px}
@@ -976,15 +979,15 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
           <div class="stat-big num" id="b-monthly-v" style="margin:2px 0 0"></div>
           <div class="kv" id="b-summary"></div>
         </article>
-        <article class="card tile">
+        <article class="card tile b-cats-card">
           <div class="tile-h"><h2>By category</h2><span class="sub" id="b-month"></span></div>
           <div id="b-cats"></div>
         </article>
+        <article class="card tile fixed-card">
+          <div class="tile-h"><div><h2>Fixed costs</h2><div class="sub" id="fx-sub"></div></div><button class="btn" id="fx-add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add fixed cost</button></div>
+          <div id="fx-list"></div>
+        </article>
       </div>
-      <article class="card tile fixed-card">
-        <div class="tile-h"><div><h2>Fixed costs</h2><div class="sub" id="fx-sub"></div></div><button class="btn" id="fx-add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add fixed cost</button></div>
-        <div id="fx-list"></div>
-      </article>
       <div class="savebar"><span id="b-state">Changes save automatically</span></div>
     </section>
   </main>
@@ -1565,7 +1568,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.42';
+const BUILD = '2026-12-04.43';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
