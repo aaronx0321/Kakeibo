@@ -144,23 +144,26 @@ async function glyphOf(si) {
 // puts the wrong logo on a merchant), and keep that thumbnail as is.
 const norm = t => String(t).toLowerCase().replace(/&amp;/g, '&').replace(/[^a-z0-9&]+/g, '');
 async function botwLogo(q) {
+  let why = '';
   try {
     const r = await fetch('https://www.brandsoftheworld.com/search/logo?search_api_views_fulltext=' + encodeURIComponent(q), { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; kakeibo)' }, cf: { cacheTtl: 86400 } });
-    if (!r.ok) return null;
-    const html = await r.text(), want = norm(q);
+    if (!r.ok) return { why: 'search ' + r.status };
+    const html = await r.text(), want = norm(q), alts = [];
     for (const m of html.matchAll(/<img\b[^>]*>/g)) {
       const tag = m[0], alt = (tag.match(/alt="Logo of ([^"]{1,80})"/) || [])[1], src = (tag.match(/\bsrc="([^"]+)"/) || [])[1];
+      if (alt) alts.push(alt);
       if (!alt || !src || norm(alt) !== want) continue;
       const u = new URL(src, 'https://www.brandsoftheworld.com/');
-      if (u.protocol !== 'https:' || !/(^|\.)(brandsoftheworld\.com|cloudfront\.net)$/.test(u.hostname)) continue;
+      if (u.protocol !== 'https:' || !/(^|\.)(brandsoftheworld\.com|cloudfront\.net)$/.test(u.hostname)) { why = 'host ' + u.hostname; continue; }
       const ir = await fetch(u.href, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; kakeibo)' } });
       const type = (ir.headers.get('Content-Type') || '').split(';')[0];
-      if (!ir.ok || !/^image\/(png|gif|jpeg|webp)$/.test(type)) continue;
+      if (!ir.ok || !/^image\/(png|gif|jpeg|webp)$/.test(type)) { why = 'image ' + ir.status + ' ' + type; continue; }
       const buf = await ir.arrayBuffer();
       if (buf.byteLength > 0 && buf.byteLength < 400000) return { buf, type };
+      why = 'size ' + buf.byteLength;
     }
-  } catch (_) {}
-  return null;
+    return { why: why || (alts.length ? 'no exact match among ' + alts.slice(0, 4).join(' | ') : 'no results, page ' + html.length + ' bytes: ' + html.slice(0, 60).replace(/\s+/g, ' ')) };
+  } catch (e) { return { why: 'error ' + e.message }; }
 }
 async function handleLogos(req, env, url) {
   if (req.method !== 'POST') return json(405, { error: 'POST only' });
@@ -168,20 +171,21 @@ async function handleLogos(req, env, url) {
   if (req.headers.get('X-Kakeibo') !== '1' || (origin && origin !== url.origin)) return json(403, { error: 'forbidden' });
   const body = await req.json().catch(() => null);
   const list = body && Array.isArray(body.brands) ? body.brands.slice(0, 12) : [];
-  const added = [], missed = [];
+  const added = [], missed = [], why = {};
   for (const b of list) {
     if (!b || !SLUG.test(b.slug || '') || !COLOR.test(b.lc || '#000000') || (b.si && !SI.test(b.si)) || (b.q && !/^[\x20-\x7e]{2,60}$/.test(b.q))) continue;
     if ((await env.KV.get('logo:' + b.slug)) || (await env.KV.get('logoimg:' + b.slug, 'arrayBuffer'))) { added.push(b.slug); continue; }
     if (await env.KV.get('logomiss:' + b.slug)) { missed.push(b.slug); continue; }
     const bw = b.q ? await botwLogo(b.q) : null;
-    if (bw) { await env.KV.put('logoimg:' + b.slug, bw.buf, { metadata: { type: bw.type } }); added.push(b.slug); continue; }
+    if (bw && bw.why) why[b.slug] = bw.why;
+    if (bw && bw.buf) { await env.KV.put('logoimg:' + b.slug, bw.buf, { metadata: { type: bw.type } }); added.push(b.slug); continue; }
     const g = b.si ? await glyphOf(b.si) : null;
     if (!g) { await env.KV.put('logomiss:' + b.slug, '1', { expirationTtl: 86400 }); missed.push(b.slug); continue; }
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="#fff"/><g fill="${b.lc || '#000000'}" transform="translate(4.32 4.32) scale(.64)">${g}</g></svg>`;
     await env.KV.put('logo:' + b.slug, svg);
     added.push(b.slug);
   }
-  return json(200, { added, missed });
+  return json(200, { added, missed, why });
 }
 
 export default {
