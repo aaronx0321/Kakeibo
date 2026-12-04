@@ -762,7 +762,7 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.025em}
 .budget.size-m .chip-wrap{gap:9px}
 .budget.size-m .chip-wrap .chip{font-size:15px;padding:7px 16px}
 .budget.size-m .chip-wrap .stat-sub{font-size:15px}
-@media (max-width:640px){.gauge{max-width:150px}.budget .chip-wrap .stat-sub{display:none}}
+@media (max-width:640px){.gauge{max-width:none}.budget .chip-wrap .stat-sub{display:none}}
 
 /* Chart reference labels */
 .chart .rl{font-family:var(--numfont);font-size:11px;font-weight:600;paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
@@ -1231,7 +1231,7 @@ function markHTML(e) {
     const img = b.logo && !LOGO_MISSING.has(b.logo) ? `<img src="logos/${b.logo}.png" alt="" data-logo="${b.logo}">` : '';
     return `<span class="mark" style="background:${b.bg};color:${b.fg}" aria-hidden="true">${esc(b.t || (e.merchant || '?').trim().charAt(0).toUpperCase())}${img}</span>`;
   }
-  if (isTrain(e)) return `<span class="mark" style="background:#E6F4EA;color:#1E8E4E" aria-hidden="true">${TRAIN}</span>`;
+  if (isTrain(e)) { const c = catColor('Transport'); return `<span class="mark" style="background:color-mix(in srgb,${c} 16%,transparent);color:${c}" aria-hidden="true">${TRAIN}</span>`; }
   const c = e.kind === 'transfer' ? '#64748B' : catColor(e.category);
   const ch = (e.merchant || '?').trim().charAt(0).toUpperCase();
   return `<span class="mark" style="background:color-mix(in srgb,${c} 16%,transparent);color:${c}" aria-hidden="true">${esc(ch)}</span>`;
@@ -1545,7 +1545,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.37';
+const BUILD = '2026-12-04.38';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -1869,7 +1869,7 @@ function renderOverview() {
   $('#t-budget').innerHTML = `
     <div class="label">Monthly budget</div>
     <div class="gauge">
-      <svg viewBox="0 0 200 172" role="img" aria-label="${BT ? yen(Math.abs(left)) + (left >= 0 ? ' left of ' : ' over ') + yen(BT) : 'No budget set'}">
+      <svg viewBox="14 14 172 150" role="img" aria-label="${BT ? yen(Math.abs(left)) + (left >= 0 ? ' left of ' : ' over ') + yen(BT) : 'No budget set'}">
         <path d="${arcD}" pathLength="100" fill="none" stroke="var(--card-3)" stroke-width="11" stroke-linecap="round"/>
         ${fill > 0.2 ? `<path d="${arcD}" pathLength="100" fill="none" stroke="${ringCol}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${fill.toFixed(2)} 100"/>` : ''}
         ${paceF ? `<circle cx="${px}" cy="${py}" r="2.6" fill="var(--ink)" opacity=".9"><title>Where an even pace would be today</title></circle>` : ''}
