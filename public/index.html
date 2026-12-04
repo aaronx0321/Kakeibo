@@ -1416,7 +1416,7 @@ function renderWallets() {
     .sort((x, y) => (y.b ? 1 : 0) - (x.b ? 1 : 0) || y.last.localeCompare(x.last));
   const known = ws.filter(w => w.b), total = known.reduce((a, w) => a + w.b.now, 0);
   const sub = known.length ? `${yen(total)} across ${known.length} card${known.length === 1 ? '' : 's'}` : 'Add a balance to each card to see what is left';
-  el.innerHTML = `<div class="tile-h"><div><h2>Prepaid &amp; IC</h2><div class="sub num">${sub}</div></div>${S.canWrite ? '<button class="btn sm" id="w-topup" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Log top-up</button>' : ''}</div>
+  el.innerHTML = `<div class="tile-h"><div><h2>Prepaid &amp; IC</h2><div class="sub num">${sub}</div></div>${S.canWrite ? '<button class="btn sm" id="w-topup" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Top-up</button>' : ''}</div>
     ${ws.length ? `<div class="w-list">${ws.map(w => {
       const low = w.b && w.b.now < LOW_BALANCE;
       return `<div class="w-row${low ? ' low' : ''}" data-card="${esc(w.k)}" role="button" tabindex="0" aria-label="${esc(w.k)}: ${w.b ? 'balance ' + yen(w.b.now) : 'no balance yet'}. Show details">
