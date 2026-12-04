@@ -1422,6 +1422,8 @@ function openCard(k) {
   const m = D.all.find(x => x.k === k); if (!m) return;
   const a = cardArt(k), total = D.total || 1;
   const list = D.spend.filter(e => (e.method || 'Not recorded') === k).sort((x, y) => sortKey(y).localeCompare(sortKey(x)));
+  // Recent payments also lists the month's top-ups paid from this card or into it
+  const recent = [...list, ...S.items.filter(e => e.kind === 'transfer' && ymOf(e.date) === D.ym && (e.method === k || topupTo(e) === k))].sort((x, y) => sortKey(y).localeCompare(sortKey(x)));
   const pct = Math.round(m.total / total * 100), rank = D.all.indexOf(m) + 1;
   const biggest = list.reduce((b, e) => (Number(e.amount) > Number(b?.amount || -1) ? e : b), null);
   const mon = MONTHS[+D.ym.slice(5) - 1];
@@ -1459,8 +1461,8 @@ function openCard(k) {
     </div>
     ${facts}
     <div class="cd-sec">
-      <div class="cd-h"><h3>Recent payments</h3>${k !== 'Not recorded' ? `<button class="link" data-cd-ledger="${esc(k)}">${list.length > 8 ? `See all ${list.length}` : 'Open in Ledger'}</button>` : ''}</div>
-      ${routeHTML(list.slice(0, 8), true)}
+      <div class="cd-h"><h3>Recent payments</h3>${k !== 'Not recorded' ? `<button class="link" data-cd-ledger="${esc(k)}">${recent.length > 8 ? `See all ${recent.length}` : 'Open in Ledger'}</button>` : ''}</div>
+      ${routeHTML(recent.slice(0, 8), true)}
     </div>`;
   $('#cd-scrim').hidden = false;
   $('#cd-x').focus({ preventScroll: true });
@@ -1534,7 +1536,7 @@ function closeCard() { $('#cd-scrim').hidden = true; }
 function cardToLedger(k) {
   const ym = S.methodsData?.ym || ymOf(todayJST());
   closeCard(); go('ledger');
-  $('#fl-method').value = k; $('#fl-kind').value = isWallet(k) ? 'all' : 'expense';
+  $('#fl-method').value = k; $('#fl-kind').value = 'all';
   $('#fl-from').value = ym + '-01'; $('#fl-to').value = addDays(addMonths(ym, 1) + '-01', -1);
   renderLedger();
 }
@@ -1543,7 +1545,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.36';
+const BUILD = '2026-12-04.37';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
