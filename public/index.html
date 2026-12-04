@@ -332,11 +332,11 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .cd-balf .btn{height:44px;white-space:nowrap}
 .cd-note{margin-top:10px;font-size:12.5px;color:var(--ink-3);line-height:1.45}
 .w-list{display:flex;flex-direction:column;gap:4px}
-.w-row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:14px;padding:8px;margin:0 -8px;border-radius:14px;cursor:pointer}
-.w-row .cc{--wm:8px;--r:7px}
-.w-row .nm{display:flex;flex-direction:column;gap:2px;min-width:0;font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.w-row .nm small{font-weight:400;font-size:12px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis}
-.w-row .bal{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-family:var(--numfont);font-weight:600;font-size:18px;letter-spacing:-.01em}
+.w-row{display:grid;grid-template-columns:minmax(104px,40%) minmax(0,1fr);align-items:center;gap:16px;padding:8px;margin:0 -8px;border-radius:14px;cursor:pointer}
+.w-row .cc{--wm:11px;--r:9px}   /* same card size and type as Cards & cash */
+.w-info{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+.w-row .sp{min-width:0;font-size:12.5px;color:var(--ink-3);line-height:1.35}
+.w-row .bal{display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-family:var(--numfont);font-weight:600;font-size:18px;letter-spacing:-.01em}
 .w-row .bal small{font-family:var(--font);font-weight:400;font-size:11.5px;color:var(--ink-3);letter-spacing:0}
 .w-row.low .bal{color:#ffb27a}.w-row.low .bal small{color:#ffb27a;opacity:.85}
 .w-row .bal.set{font-family:var(--font);font-size:13px;font-weight:600;color:var(--ink-2);border:1px dashed var(--line-2);border-radius:999px;padding:5px 11px}
@@ -1221,11 +1221,13 @@ function renderWallets() {
   const sub = known.length ? `${yen(total)} across ${known.length} card${known.length === 1 ? '' : 's'}` : 'Add a balance to each card to see what is left';
   el.innerHTML = `<div class="tile-h"><div><h2>Prepaid &amp; IC</h2><div class="sub num">${sub}</div></div></div>
     ${ws.length ? `<div class="w-list">${ws.map(w => {
-      const a = cardArt(w.k), low = w.b && w.b.now < LOW_BALANCE;
+      const low = w.b && w.b.now < LOW_BALANCE;
       return `<div class="w-row${low ? ' low' : ''}" data-card="${esc(w.k)}" role="button" tabindex="0" aria-label="${esc(w.k)}: ${w.b ? 'balance ' + yen(w.b.now) : 'no balance yet'}. Show details">
         ${payCard(w.k)}
-        <span class="nm">${esc(a.short)}<small>${w.sp ? `${yen(w.sp)} spent this month` : 'Not used this month'}</small></span>
-        ${w.b ? `<span class="bal num">${yen(w.b.now)}${low ? '<small>Running low</small>' : '<small>Left</small>'}</span>` : '<span class="bal set">Add balance</span>'}
+        <div class="w-info">
+          ${w.b ? `<span class="bal num">${yen(w.b.now)}${low ? '<small>Running low</small>' : '<small>Left</small>'}</span>` : '<span class="bal set">Add balance</span>'}
+          <span class="sp">${w.sp ? `<span class="num">${yen(w.sp)}</span> spent in ${mon}` : `Not used in ${mon}`}</span>
+        </div>
       </div>`; }).join('')}</div>` : '<div class="empty">No prepaid or IC cards yet.</div>'}`;
 }
 function openCard(k) {
@@ -1331,7 +1333,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.17';
+const BUILD = '2026-12-04.18';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
