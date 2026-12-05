@@ -1650,7 +1650,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-04.45';
+const BUILD = '2026-12-05.46';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -1755,6 +1755,12 @@ function rebuild() {
   for (const [id, e] of Object.entries(S.local.edits)) map.set(id, { ...e, id });
   for (const id of S.local.deleted) map.delete(id);
   S.items = [...map.values()].filter(validEntry).map(e => ({ ...e, amount: Math.round(+e.amount) }));
+  // One card, one name: "PayPay Credit Visa •8158" and "PayPay Credit (Visa •8158)", or "SMBC" and "SMBC Olive",
+  // draw as the same card, so their entries are merged under the name used most often.
+  const cardKey = m => { if (!m) return ''; const a = cardArt(m); return a.short + '|' + (a.l4 || ''); }, uses = {};
+  S.items.forEach(e => { const k = cardKey(e.method); if (k) { uses[k] = uses[k] || {}; uses[k][e.method] = (uses[k][e.method] || 0) + 1; } });
+  const canon = {}; for (const [k, names] of Object.entries(uses)) canon[k] = Object.entries(names).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]))[0][0];
+  S.items.forEach(e => { const k = cardKey(e.method); if (k && canon[k] !== e.method) e.method = canon[k]; });
   S.balances = { ...base.balances, ...(S.local.balances || {}) };
   const b = S.local.budget || base.budget || DEFAULT_BUDGET;
   const cats0 = { ...(b.categories || {}) };
