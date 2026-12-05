@@ -215,6 +215,17 @@ async function handleBrands(req, env, url) {
   const name = cleanName(body.name);
   const match = [...new Set([name, ...(Array.isArray(body.match) ? body.match : [])].map(cleanName).filter(t => t.length >= 2))].slice(0, 12);
   if (!name || !match.length) return json(400, { error: 'Give the brand a name.' });
+  // An icon from the app's own set, in place of an image
+  if (body.icon != null) {
+    if (!/^[a-z0-9-]{1,24}$/.test(String(body.icon)) || !COLOR.test(String(body.color || ''))) return json(400, { error: 'Pick an icon and a colour.' });
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'brand';
+    const id = slug + '-' + Date.now().toString(36);
+    const old = list.filter(b => b.id === body.replace || b.name.toLowerCase() === name.toLowerCase());
+    for (const o of old) if (!o.icon) await env.KV.delete('ulogo:' + o.id);
+    list = [{ id, name, match, icon: body.icon, color: body.color, at: new Date().toISOString() }, ...list.filter(b => !old.includes(b))].slice(0, 300);
+    await st.setBrands(list);
+    return json(200, { brands: list, id });
+  }
   const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.png || ''));
   if (!m) return json(400, { error: 'The logo must be a PNG.' });
   const bin = Uint8Array.from(atob(m[1]), c => c.charCodeAt(0));
