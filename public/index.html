@@ -415,7 +415,12 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .m-item[data-card],.m-row[data-card]{border-radius:12px}
 @media (hover:hover){.m-row[data-card]:hover .cc,.m-item[data-card]:hover .cc{transform:translate3d(0,-2px,0)}.m-row .cc,.m-item .cc{transition:transform .2s cubic-bezier(.2,.8,.2,1)}}
 @media (max-width:640px){.cd-facts div{padding:0 10px}.cd-facts dd{font-size:16px}}
-@keyframes rise{from{transform:translateY(16px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes rise{from{transform:translateY(14px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+@keyframes scrim-in{from{opacity:0}to{opacity:1}}
+@keyframes sheet-up{from{transform:translateY(100%)}to{transform:none}}
+.scrim:not([hidden]){animation:scrim-in .24s ease-out}
+.sheet{animation-duration:.34s!important;animation-timing-function:cubic-bezier(.2,.85,.25,1)!important}
+@media (max-width:640px){.scrim:not([hidden]) .sheet:not(.dragging){animation-name:sheet-up}}
 .grab{display:none;width:40px;height:5px;border-radius:5px;background:var(--line-2);margin:-8px auto 0}
 .sheet-h{display:flex;justify-content:space-between;align-items:center}
 .sheet-h h2{font-size:18px}
@@ -1459,15 +1464,35 @@ function payCard(name, inner = '', cls = '', st = '', attrs = '') {
 }
 const METHODS_VIEW_KEY = 'kakeibo.methodsView';
 function methodsView() { let v = 'rows'; try { v = localStorage.getItem(METHODS_VIEW_KEY) || v; } catch (_) {} return ['rows', 'share'].includes(v) ? v : 'rows'; }   // a saved 'wallet' (removed view) falls back to Rows
-// Re-render a tile and ease its height from the old size to the new one instead of jumping
+// Show all / Show fewer: re-render, and fade the extra rows in (the height itself eases via smoothTiles)
 function growTile(el, draw) {
-  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return draw();
-  const h0 = el.getBoundingClientRect().height; draw(); const h1 = el.getBoundingClientRect().height;
-  if (Math.abs(h1 - h0) < 2) return;
-  el.style.overflow = 'hidden';
-  const a = el.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
-  if (h1 > h0) [...el.querySelectorAll('.m-row')].slice(6).forEach((r, i) => r.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: 60 + i * 35, easing: 'ease-out', fill: 'backwards' }));
-  a.onfinish = a.oncancel = () => { el.style.overflow = ''; };
+  if (!el) return draw();
+  const n0 = el.querySelectorAll('.m-row').length; draw();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  [...el.querySelectorAll('.m-row')].slice(n0).forEach((r, i) => r.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: 60 + i * 35, easing: 'ease-out', fill: 'backwards' }));
+}
+/* ---------- smooth tile resizing ----------
+   Every card on every page is watched. When one changes height without changing width (a view switch, Show all,
+   a filter or chip, a new month, an edit), it eases from its old height to the new one instead of jumping.
+   Width changes (window resize, tile size S/M/L, a page switch) are left alone. */
+function smoothTiles() {
+  if (!window.ResizeObserver) return;
+  const last = new WeakMap(), reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let ready = false;
+  const ro = new ResizeObserver(list => {
+    for (const en of list) {
+      const el = en.target, h = el.offsetHeight, w = el.offsetWidth, prev = last.get(el);
+      if (el._grow) continue;                                   // mid-animation: the height is ours, not the content's
+      last.set(el, { h, w });
+      if (!ready || !prev || reduce.matches || !h || !prev.h || Math.abs(w - prev.w) > 1 || Math.abs(h - prev.h) < 2 || S.editing_layout) continue;
+      el.style.overflow = 'hidden';
+      const a = el._grow = el.animate([{ height: prev.h + 'px' }, { height: h + 'px' }], { duration: Math.min(460, 260 + Math.abs(h - prev.h) * .4), easing: 'cubic-bezier(.2,.8,.2,1)' });
+      a.onfinish = a.oncancel = () => { el._grow = null; el.style.overflow = ''; last.set(el, { h: el.offsetHeight, w: el.offsetWidth }); };
+    }
+  });
+  document.querySelectorAll('.card').forEach(el => ro.observe(el));
+  // Start after fonts and the first paint settle, so the page's first layout never animates
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(() => { ready = true; }, 400));
 }
 function renderMethods() {
   const D = S.methodsData; if (!D) return;
@@ -1615,7 +1640,7 @@ function openCard(k) {
       <div class="cd-h"><h3>Recent payments</h3>${k !== 'Not recorded' ? `<button class="link" data-cd-ledger="${esc(k)}">${recent.length > 8 ? `See all ${recent.length}` : 'Open in Ledger'}</button>` : ''}</div>
       ${routeHTML(recent.slice(0, 8), true)}
     </div>`;
-  $('#cd-scrim').hidden = false;
+  openScrim('#cd-scrim');
   $('#cd-x').focus({ preventScroll: true });
 }
 function openWallet(k) {
@@ -1649,7 +1674,7 @@ function openWallet(k) {
       <div class="cd-h"><h3>Payments and top-ups</h3>${moves.length ? `<button class="link" data-cd-ledger="${esc(k)}">Open in Ledger</button>` : ''}</div>
       ${moves.length ? routeHTML(moves.slice(0, 8), true) : '<div class="empty">Nothing logged with this card yet.</div>'}
     </div>`;
-  $('#cd-scrim').hidden = false;
+  openScrim('#cd-scrim');
   $('#cd-x').focus({ preventScroll: true });
 }
 function saveBalance(k, v) {
@@ -1683,7 +1708,26 @@ function renderPicker(id) {
   requestAnimationFrame(() => { box.scrollLeft = sel ? Math.max(0, sel.offsetLeft - box.offsetLeft - 24) : 0; });
 }
 function syncPickers() { Object.keys(PICKERS).forEach(renderPicker); }
-function closeCard() { $('#cd-scrim').hidden = true; }
+/* ---------- sheet open / close motion ----------
+   The backdrop fades, and the sheet rises in (slides up from the bottom on phones, grows in on wider screens).
+   Closing plays it in reverse before the sheet is hidden. */
+const sheetOut = () => matchMedia('(max-width:640px)').matches ? [{ transform: 'none' }, { transform: 'translateY(105%)' }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(12px) scale(.97)' }];
+function openScrim(sel) {
+  const sc = $(sel); if (!sc) return;
+  if (sc._closing) { sc._closing.cancel(); sc._closing = null; }
+  const sh = sc.querySelector('.sheet'); if (sh) sh.style.transform = '';
+  sc.hidden = false;
+}
+function closeScrim(sel) {
+  const sc = $(sel); if (!sc || sc.hidden || sc._closing) return;
+  const sh = sc.querySelector('.sheet');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !sh) { sc.hidden = true; return; }
+  const dragged = !!sh.style.transform;                      // already slid away by a drag: just fade the backdrop
+  if (!dragged) sh.animate(sheetOut(), { duration: 240, easing: 'cubic-bezier(.4,0,.8,.4)', fill: 'forwards' });
+  const a = sc._closing = sc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-in', fill: 'forwards' });
+  a.onfinish = () => { if (sc._closing !== a) return; sc._closing = null; sc.hidden = true; sh.getAnimations().forEach(x => x.cancel()); a.cancel(); sh.style.transform = ''; };
+}
+function closeCard() { closeScrim('#cd-scrim'); }
 function cardToLedger(k) {
   const ym = S.methodsData?.ym || ymOf(todayJST());
   closeCard(); go('ledger');
@@ -1696,7 +1740,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-05.49';
+const BUILD = '2026-12-06.50';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -2652,7 +2696,7 @@ function openRuleSheet(r) {
   setKind('expense'); setCat(r?.category || 'Bills & utilities');
   sheetMode('rule');
   const del = $('#f-del'); del.hidden = !r; del.classList.remove('armed'); del.textContent = 'Stop';
-  $('#f-save').hidden = false; $('#f-err').hidden = true; $('#scrim').hidden = false;
+  $('#f-save').hidden = false; $('#f-err').hidden = true; openScrim('#scrim');
   S.pmOther = null; syncPickers();
 }
 function openSheet(e) {
@@ -2675,10 +2719,10 @@ function openSheet(e) {
   const del = $('#f-del'); del.hidden = !e || !S.canWrite; del.classList.remove('armed'); del.textContent = 'Delete';
   $('#f-save').hidden = !S.canWrite;
   $('#f-err').hidden = true;
-  $('#scrim').hidden = false;
+  openScrim('#scrim');
   setTimeout(() => { if (!e && window.matchMedia('(pointer:fine)').matches) $('#f-amount').focus(); }, 30);
 }
-function closeSheet() { $('#scrim').hidden = true; S.editing = null; S.editingRule = null; }
+function closeSheet() { closeScrim('#scrim'); S.editing = null; S.editingRule = null; }
 // ---- Upload a brand logo from the expense sheet ----
 const CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>';
 function syncLogoBtn() {
@@ -2765,9 +2809,9 @@ function openLogoSheet() {
   $('#lg-del').hidden = !u; $('#lg-del').classList.remove('armed'); $('#lg-del').textContent = 'Remove logo'; LG.delArmed = false;
   $('#lg-err').hidden = true;
   lgMode(u && u.icon ? 'icon' : 'image');
-  $('#lg-scrim').hidden = false;
+  openScrim('#lg-scrim');
 }
-function closeLogoSheet() { $('#lg-scrim').hidden = true; LG.img = null; }
+function closeLogoSheet() { closeScrim('#lg-scrim'); LG.img = null; }
 // Trim white or transparent margins so every logo is centred and sized the same way, then draw it square on white.
 function lgLoad(file) {
   if (LG.mode === 'icon') lgMode('image');
@@ -3177,6 +3221,7 @@ function init() {
   S.month = ymOf(todayJST());
   pickMonth();
   bind(); render();
+  smoothTiles();
   srvDetect();
 }
 init();
