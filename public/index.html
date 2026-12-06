@@ -1741,7 +1741,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-06.51';
+const BUILD = '2026-12-06.52';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -2143,16 +2143,27 @@ function renderOverview() {
     ${sig.length ? `<ul class="sig">${sig.slice(0, 4).map(s => `<li>${s}</li>`).join('')}</ul>` : '<div class="empty">Signals show up after a few expenses.</div>'}`;
 
   // Merchants
-  $('#t-merchants').innerHTML = `
-    <div class="tile-h"><h2>Top merchants</h2><span class="sub">${merch.length} this month</span></div>
-    ${merch.length ? `<div class="rows">${merch.slice(0, 5).map(m => `
-      <div class="row" style="cursor:default">${markHTML(m.sample)}<div class="who"><b>${esc(m.k)}</b><small>${m.n} visit${m.n === 1 ? '' : 's'}</small></div><div class="val num">${yen(m.total)}</div></div>`).join('')}</div>` : '<div class="empty">No merchants yet.</div>'}`;
+  S.merch = merch; renderMerchants();
 
   applyLayout();
   renderUpcoming();
   drawChart();
   renderHeat();
   if (S.editing_layout) applyLayout();
+}
+
+// Top merchants, sorted by amount spent or by number of visits (the choice is remembered on this device)
+const MERCH_SORT_KEY = 'kakeibo.merchSort';
+function merchSort() { let v = 'amount'; try { v = localStorage.getItem(MERCH_SORT_KEY) || v; } catch (_) {} return v === 'visits' ? 'visits' : 'amount'; }
+function renderMerchants() {
+  const el = $('#t-merchants'); if (!el) return;
+  const by = merchSort(), all = S.merch || [];
+  const list = all.slice().sort(by === 'visits' ? (a, b) => b.n - a.n || b.total - a.total : (a, b) => b.total - a.total || b.n - a.n);
+  const seg = `<div class="seg mseg" role="group" aria-label="Sort merchants">${[['amount', 'Amount'], ['visits', 'Visits']].map(([k, t]) => `<button data-msort="${k}" aria-pressed="${by === k}">${t}</button>`).join('')}</div>`;
+  el.innerHTML = `
+    <div class="tile-h"><div><h2>Top merchants</h2><div class="sub">${all.length} this month</div></div>${all.length > 1 ? seg : ''}</div>
+    ${list.length ? `<div class="rows">${list.slice(0, 5).map(m => `
+      <div class="row" style="cursor:default">${markHTML(m.sample)}<div class="who"><b>${esc(m.k)}</b><small>${m.n} visit${m.n === 1 ? '' : 's'}</small></div><div class="val num">${yen(m.total)}</div></div>`).join('')}</div>` : '<div class="empty">No merchants yet.</div>'}`;
 }
 
 /* ---------- tiles: layout you choose ---------- */
@@ -2995,6 +3006,7 @@ function bind() {
     const ac = ev.target.closest('[data-acat]'); if (ac && !S.editing_layout) { S.actCat = ac.dataset.acat || null; return drawChart(); }
     if (ev.target.closest('#w-topup')) { openSheet(); setKind('transfer'); kindTitle(); return; }
     if (ev.target.closest('#m-more')) { S.methodsAll = !S.methodsAll; return growTile($('#t-methods'), renderMethods); }
+    const ms = ev.target.closest('[data-msort]'); if (ms) { try { localStorage.setItem(MERCH_SORT_KEY, ms.dataset.msort); } catch (_) {} return renderMerchants(); }
     const mv = ev.target.closest('[data-mview]'); if (mv) { try { localStorage.setItem(METHODS_VIEW_KEY, mv.dataset.mview); } catch (_) {} return renderMethods(); }
     const ru = ev.target.closest('[data-rule]'); if (ru) { const r = S.rules.find(x => x.id === ru.dataset.rule); if (r) openRuleSheet(r); return; }
     const cl = ev.target.closest('[data-cd-ledger]'); if (cl) return cardToLedger(cl.dataset.cdLedger);
