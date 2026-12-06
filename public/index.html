@@ -235,7 +235,10 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .mark svg{width:19px;height:19px}
 .mark{position:relative}
 .mark img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff}
-.mark img.fetched{object-fit:contain;padding:6%;box-sizing:border-box}
+.mark img.fetched:not(.lbadge){object-fit:contain;padding:6%;box-sizing:border-box}
+.mark.has-badge{overflow:visible}
+.mark .lbadge{position:absolute;inset:auto -5px -5px auto;width:19px;height:19px;border-radius:50%;object-fit:cover;background:#fff;padding:0;box-shadow:0 0 0 2px var(--card);opacity:0;transition:opacity .2s}
+.mark .lbadge.ok{opacity:1}
 .row .who{min-width:0}
 .row .who b{display:block;font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .who small{display:flex;align-items:center;gap:6px;color:var(--ink-3);font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -598,13 +601,13 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.025em}
 .row.stop::before{display:none}
 .row.stop .t{font-size:12px;color:var(--ink-3);text-align:right;font-weight:500}
 .rail{position:relative;align-self:stretch;margin:-9px 0}
-.stop{--lc:color-mix(in srgb,var(--c) 55%,var(--card));--lcp:color-mix(in srgb,var(--cp) 55%,var(--card))}
+.stop{--lc:color-mix(in srgb,var(--ink-3) 40%,var(--card));--lcp:var(--lc)}
 .rail::before{content:"";position:absolute;left:50%;width:1.5px;margin-left:-.75px;top:0;bottom:0;background:linear-gradient(var(--lcp) 0 50%,var(--lc) 50% 100%)}
 .stop.first .rail::before{top:50%;background:var(--lc)}
 .stop.last .rail::before{bottom:50%;background:var(--lcp)}
 .stop.first.last .rail::before{display:none}
-.rail::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--card);box-shadow:0 0 0 1.5px var(--c);transition:transform .15s,background .15s}
-.row.stop:hover .rail::after,.row.stop:focus-visible .rail::after{transform:scale(1.25);background:var(--c)}
+.rail::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--card);box-shadow:0 0 0 1.5px var(--ink-3);transition:transform .15s,background .15s}
+.row.stop:hover .rail::after,.row.stop:focus-visible .rail::after{transform:scale(1.25);background:var(--ink-2)}
 .row .who small{gap:0}
 .row .who small>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none;max-width:100%}
 .row .who small>span:last-child{flex:0 1 auto;min-width:0}
@@ -1312,9 +1315,83 @@ const BRANDS = [
   { re: /rakuten|楽天/i, name: 'Rakuten', logo: 'rakuten', si: 'rakuten', lc: '#BF0000', bg: '#BF0000', fg: '#FFFFFF', t: '楽' },
   { re: /kfc|ケンタッキー/i, name: 'KFC', logo: 'kfc', si: 'kfc', lc: '#F40027', bg: '#F40027', fg: '#FFFFFF', t: 'K' },
   { re: /burger ?king|バーガーキング/i, name: 'Burger King', logo: 'burgerking', si: 'burgerking', lc: '#D62300', bg: '#D62300', fg: '#FFFFFF', t: 'B' },
+  { re: /harbs|ハーブス/i, name: 'HARBS', logo: 'harbs', lc: '#7A4A1E', bg: '#FFF0A8', fg: '#7A4A1E', t: 'H' },
   { re: /apple/i, name: 'Apple', logo: 'apple', si: 'apple', lc: '#000000', bg: '#1D1D1F', fg: '#FFFFFF', t: '' },
 ];
 const LOGO_MISSING = new Set();
+// The icon a merchant wears: what the place sells (coffee, ramen, store…), from the Kakeibo icon library, in its category colour.
+// Brands are listed by logo slug; anyone else gets their category's icon. (Aaron 2026-12-06, direction 5b)
+const CAT_GLYPH = { 'Eating out': 'restaurant', 'Groceries': 'basket', 'Transport': 'train', 'Household supplies': 'home', 'Entertainment': 'movie', 'Shopping': 'bag', 'Health': 'heart', 'Bills & utilities': 'bolt', 'Other': 'star' };
+const BRAND_ICON = {
+  familymart: 'store', '7-eleven': 'store', lawson: 'store', ministop: 'store', dailyyamazaki: 'store', seicomart: 'store', newdays: 'store', maruetsu: 'cart',
+  aeon: 'cart', aeonmall: 'cart', itoyokado: 'cart', maibasket: 'cart', oks: 'cart', gyomusuper: 'cart', seijoishii: 'cart', seiyu: 'cart',
+  starbucks: 'coffee', kaldi: 'coffee', doutor: 'coffee', tullys: 'coffee', excelsior: 'coffee', komeda: 'coffee', pronto: 'coffee', saintmarc: 'coffee',
+  magictea: 'tea', gongcha: 'tea', mcdonalds: 'burger', mos: 'burger', lotteria: 'burger', freshness: 'burger', wendys: 'burger', subway: 'burger',
+  kfc: 'burger', burgerking: 'burger', matsuya: 'bento', yoshinoya: 'bento', sukiya: 'bento', ootoya: 'bento', ubereats: 'bento', marugame: 'ramen',
+  hanamaru: 'ramen', fujisoba: 'ramen', kourakuen: 'ramen', tenkaippin: 'ramen', ichiran: 'ramen', hidakaya: 'ramen', dintaifung: 'restaurant', ohsho: 'restaurant',
+  saizeriya: 'restaurant', gusto: 'restaurant', royalhost: 'restaurant', jonathans: 'restaurant', dennys: 'restaurant', cocos: 'restaurant', bamiyan: 'restaurant', cocoichi: 'restaurant',
+  watami: 'restaurant', kurasushi: 'sushi', sushiro: 'sushi', hamasushi: 'sushi', kappasushi: 'sushi', torikizoku: 'beer', dominos: 'pizza', pizzala: 'pizza',
+  misterdonut: 'dessert', baskin: 'dessert', yamazaki: 'bakery', harbs: 'cake', matsukiyo: 'pill', welcia: 'pill', sugi: 'pill', tsuruha: 'pill',
+  cocokara: 'pill', daiso: 'tag', seria: 'tag', cando: 'tag', watts: 'tag', donki: 'tag', jins: 'tag', zoff: 'tag',
+  hardoff: 'tag', '2ndstreet': 'tag', komehyo: 'tag', loft: 'gift', tokyuhands: 'gift', nitori: 'home', nishimatsuya: 'home', ikea: 'home',
+  konan: 'home', cainz: 'home', dcm: 'home', komeri: 'home', shimachu: 'home', uniqlo: 'clothes', gu: 'clothes', shimamura: 'clothes',
+  workman: 'clothes', aoyama: 'clothes', aoki: 'clothes', orihica: 'clothes', hm: 'clothes', zara: 'clothes', abcmart: 'shoes', nike: 'shoes',
+  adidas: 'shoes', yodobashi: 'laptop', biccamera: 'laptop', yamada: 'laptop', ksdenki: 'laptop', edion: 'laptop', nojima: 'laptop', muji: 'bag',
+  isetan: 'bag', mitsukoshi: 'bag', takashimaya: 'bag', daimaru: 'bag', matsuzakaya: 'bag', marui: 'bag', parco: 'bag', lumine: 'bag',
+  lalaport: 'bag', ecute: 'bag', atre: 'bag', amazon: 'parcel', rakuten: 'parcel', tsutaya: 'books', kinokuniya: 'books', maruzen: 'books',
+  sanseido: 'books', bookoff: 'books', geo: 'games', playstation: 'games', steam: 'games', japanpost: 'mail', qbhouse: 'haircut', applemusic: 'music',
+  spotify: 'music', netflix: 'movie', uber: 'taxi', apple: 'phone',
+};
+/* The logo is a small round badge on the icon's corner. The circle takes the logo's own background colour: a logo printed
+   on a colour block (Uniqlo, Nitori, Loft) fills the circle with the block and scales what is drawn on it; a logo on white
+   is cropped to its mark. Wordmark-heavy logos use their logomark only (crop, as fractions of the PNG). Results are cached. */
+const PON_DE_RING = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#fff"/>' + [...Array(8)].map((_, i) => `<circle cx="${(16 + 7.4 * Math.cos(i * Math.PI / 4)).toFixed(2)}" cy="${(16 + 7.4 * Math.sin(i * Math.PI / 4)).toFixed(2)}" r="3.4" fill="#E9A23B" stroke="#A8641C" stroke-width=".9"/>`).join('') + '</svg>');
+const BADGE_OPT = {
+  amazon: { raw: 1 }, misterdonut: { url: PON_DE_RING },
+  dominos: { crop: [0.086, 0.406, 0.27, 0.594] }, doutor: { crop: [0.086, 0.426, 0.371, 0.57] }, lotteria: { crop: [0.734, 0.438, 0.914, 0.562] },
+  itoyokado: { crop: [0.086, 0.395, 0.293, 0.602] }, daimaru: { crop: [0.078, 0.43, 0.223, 0.566] }, cocoichi: { crop: [0.121, 0.426, 0.273, 0.57] },
+  pizzala: { crop: [0.109, 0.41, 0.266, 0.586] }, harbs: { crop: [.34, .452, .66, .534], bgc: 1 },
+};
+const BADGES = new Map();
+function badgeOf(im, opt = {}) {
+  if (opt.raw) return im.getAttribute('src');
+  const N = 96, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d', { willReadFrequently: true });
+  x.fillStyle = '#fff'; x.fillRect(0, 0, N, N);
+  const W = im.naturalWidth || N, H = im.naturalHeight || N, cr = opt.crop || [0, 0, 1, 1];
+  if (opt.bgc) x.drawImage(im, cr[0] * W, cr[1] * H, 1, 1, 0, 0, N, N);
+  const sx = cr[0] * W, sy = cr[1] * H, sw = (cr[2] - cr[0]) * W, sh = (cr[3] - cr[1]) * H, k = Math.min(N / sw, N / sh) * .92;
+  x.drawImage(im, sx, sy, sw, sh, (N - sw * k) / 2, (N - sh * k) / 2, sw * k, sh * k);
+  const d = x.getImageData(0, 0, N, N).data, P = (i, j) => (j * N + i) * 4, key = p => (d[p] >> 4) + ',' + (d[p + 1] >> 4) + ',' + (d[p + 2] >> 4);
+  const top = ps => { const c = {}; ps.forEach(p => { const kk = key(p); (c[kk] || (c[kk] = [])).push(p); }); const t = Object.values(c).sort((a, b) => b.length - a.length)[0]; return { n: t.length, c: [0, 1, 2].map(o => Math.round(t.reduce((s, p) => s + d[p + o], 0) / t.length)) }; };
+  const dist = (p, c) => Math.hypot(d[p] - c[0], d[p + 1] - c[1], d[p + 2] - c[2]);
+  const edge = []; for (let t = 0; t < N; t++) edge.push(P(t, 0), P(t, N - 1), P(0, t), P(N - 1, t));
+  const bg = top(edge).c; let x0 = N, y0 = N, x1 = -1, y1 = -1;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (dist(P(i, j), bg) > 40) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
+  if (x1 < x0) return null;
+  let fill = bg, box = [x0, y0, x1, y1];
+  const ins = []; for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) ins.push(P(i, j));
+  const blk = top(ins);
+  if (blk.n > ins.length * .5 && Math.hypot(blk.c[0] - bg[0], blk.c[1] - bg[1], blk.c[2] - bg[2]) > 40) {
+    // A colour block: the circle becomes the block, and what is drawn on it is what gets sized
+    fill = blk.c; let a0 = N, b0 = N, a1 = -1, b1 = -1;
+    for (let j = y0 + 2; j <= y1 - 2; j++) for (let i = x0 + 2; i <= x1 - 2; i++) if (dist(P(i, j), fill) > 60) { if (i < a0) a0 = i; if (i > a1) a1 = i; if (j < b0) b0 = j; if (j > b1) b1 = j; }
+    if (a1 > a0) box = [a0, b0, a1, b1];
+  }
+  const M = 64, o = document.createElement('canvas'); o.width = o.height = M; const y = o.getContext('2d');
+  y.fillStyle = `rgb(${fill})`; y.fillRect(0, 0, M, M);
+  const w0 = box[2] - box[0] + 1, h0 = box[3] - box[1] + 1, s = M * (fill === bg ? .68 : .66) / Math.max(w0, h0);
+  y.drawImage(cv, box[0], box[1], w0, h0, (M - w0 * s) / 2, (M - h0 * s) / 2, w0 * s, h0 * s);
+  return o.toDataURL('image/png');
+}
+document.addEventListener('load', ev => {
+  const im = ev.target;
+  if (!(im && im.tagName === 'IMG' && im.classList.contains('lbadge')) || im.src.startsWith('data:')) return;
+  const src = im.getAttribute('src');
+  let u = BADGES.get(src);
+  if (u === undefined) { try { u = badgeOf(im, BADGE_OPT[im.dataset.logo] || {}); } catch (_) { u = im.getAttribute('src'); } BADGES.set(src, u); if (/\.svg$/.test(src)) BADGES.set(src.replace(/\.svg$/, '.png'), u); }
+  if (u && u !== src) im.src = u;
+  im.classList.add('ok');
+}, true);
 const REP = '<svg class="rep" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>';
 // A logo is looked up as logos/<slug>.png (shipped with the app), then logos/<slug>.svg (fetched online on Refresh); otherwise the monogram stays.
 document.addEventListener('error', ev => {
@@ -1373,15 +1450,16 @@ function markHTML(e) {
   if (dest) { const a = cardArt(dest); return `<span class="mark cc t-${a.tex || 'grain'}" style="--bg:${a.bg};--ink-c:${a.ink};--r:11px" aria-hidden="true">${TOPUP}</span>`; }
   const b = brandOf(e);
   if (b && b.uicon) return `<span class="mark" style="background:color-mix(in srgb,${b.ucolor} 16%,transparent);color:${b.ucolor}" aria-hidden="true">${glyphSVG(b.uicon)}</span>`;
+  if (isTrain(e) && !b) { const c = catColor('Transport'); return `<span class="mark" style="background:color-mix(in srgb,${c} 16%,transparent);color:${c}" aria-hidden="true">${TRAIN}</span>`; }
+  const cat = e.kind === 'transfer' ? 'Other' : e.category || 'Other', c = e.kind === 'transfer' ? '#64748B' : catColor(cat);
+  const icon = glyphSVG((b && BRAND_ICON[b.logo]) || CAT_GLYPH[cat] || 'star');
+  let badge = '';
   if (b) {
-    // Optional real logo: drop a square PNG at logos/<slug>.png next to index.html. Falls back to the monogram.
-    const img = b.ulogo ? `<img src="ulogos/${b.ulogo}.png" alt="">` : b.logo && !LOGO_MISSING.has(b.logo) ? `<img src="logos/${b.logo}.png" alt="" data-logo="${b.logo}">` : '';
-    return `<span class="mark" style="background:${b.bg};color:${b.fg}" aria-hidden="true">${esc(b.t || (e.merchant || '?').trim().charAt(0).toUpperCase())}${img}</span>`;
+    const src = b.ulogo ? `ulogos/${b.ulogo}.png` : b.logo && BADGE_OPT[b.logo] && BADGE_OPT[b.logo].url ? BADGE_OPT[b.logo].url : b.logo && !LOGO_MISSING.has(b.logo) ? `logos/${b.logo}.png` : '';
+    const done = src && BADGES.get(src);
+    if (src && done !== null) badge = done ? `<img class="lbadge ok" src="${done}" alt="">` : `<img class="lbadge" src="${src}" alt=""${b.logo && !b.ulogo ? ` data-logo="${b.logo}"` : ''}>`;
   }
-  if (isTrain(e)) { const c = catColor('Transport'); return `<span class="mark" style="background:color-mix(in srgb,${c} 16%,transparent);color:${c}" aria-hidden="true">${TRAIN}</span>`; }
-  const c = e.kind === 'transfer' ? '#64748B' : catColor(e.category);
-  const ch = (e.merchant || '?').trim().charAt(0).toUpperCase();
-  return `<span class="mark" style="background:color-mix(in srgb,${c} 16%,transparent);color:${c}" aria-hidden="true">${esc(ch)}</span>`;
+  return `<span class="mark${badge ? ' has-badge' : ''}" style="background:color-mix(in srgb,${c} 16%,transparent);color:${c}" aria-hidden="true">${icon}${badge}</span>`;
 }
 const merchantKey = e => { const b = brandOf(e); if (b && b.name) return b.name; if (isTrain(e)) return 'Train fares'; return (e.merchant || 'Unknown').trim(); };
 
@@ -1741,7 +1819,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-06.52';
+const BUILD = '2026-12-06.54';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
