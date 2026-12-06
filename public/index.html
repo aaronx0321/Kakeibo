@@ -1179,6 +1179,7 @@ const BRANDS = [
   { re: /lawson|ローソン/i, name: 'Lawson', logo: 'lawson', bg: '#0068B7', fg: '#FFFFFF', t: 'L' },
   { re: /muji|無印/i, name: 'MUJI', logo: 'muji', bg: '#7F0019', fg: '#FFFFFF', t: '無' },
   { re: /uniqlo|ユニクロ/i, name: 'UNIQLO', logo: 'uniqlo', si: 'uniqlo', lc: '#FF0000', bg: '#E60012', fg: '#FFFFFF', t: 'U' },
+  { re: /maruetsu|マルエツ/i, name: 'Maruetsu', logo: 'maruetsu', bg: '#E8412C', fg: '#FFFFFF', t: 'M' },
   { re: /鼎泰丰|鼎泰豐|din ?tai ?fung|ディンタイフォン/i, name: '鼎泰丰', logo: 'dintaifung', q: 'Din Tai Fung', bg: '#9E1B22', fg: '#FFFFFF', t: '鼎' },
   { re: /magic tea|茶之魔手/i, name: 'MAGIC TEA', logo: 'magictea', q: 'Magic Tea', bg: '#1E1E1E', fg: '#F2C14E', t: '茶' },
   { re: /横丁/, name: null, bg: '#B45309', fg: '#FFFFFF', t: '横' },
@@ -1740,7 +1741,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-06.50';
+const BUILD = '2026-12-06.51';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
