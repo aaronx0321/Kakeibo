@@ -463,13 +463,14 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .lg-size input{flex:1;accent-color:var(--citrus)}
 .lg-hint{margin:-6px 0 0;color:var(--ink-3);font-size:12px;line-height:1.45}
 .lg-hint b{color:var(--ink-2);font-weight:600;font-variant-numeric:tabular-nums}
-.lg-modes{align-self:center}
+.lg-lab{margin:0;font-size:12px;font-weight:600;color:var(--ink-2)}
+.lg-lab small{font-weight:500;color:var(--ink-3)}
+.lg-btns{display:flex;gap:8px;flex-wrap:wrap}
+.lg-tile img{width:100%;height:100%;object-fit:contain}
+.lg-btn .badge{top:-4px;bottom:auto}
 .lg-tile.glyph{cursor:default;background:color-mix(in srgb,var(--gc) 16%,var(--card-2));color:var(--gc);box-shadow:inset 0 0 0 1px var(--line)}
 .lg-tile.glyph svg{width:56%;height:56%}
 .lg-icons{display:flex;flex-direction:column;gap:12px}
-.lg-sw{display:flex;gap:8px;flex-wrap:wrap}
-.lg-sw button{width:26px;height:26px;border-radius:50%;border:0;padding:0;background:var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
-.lg-sw button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--c)}
 .lg-grid{max-height:236px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:2px 2px 4px;margin:0 -2px;overscroll-behavior:contain}
 .lg-grid h3{margin:2px 0 0;font-size:11.5px;font-weight:600;color:var(--ink-3);letter-spacing:.02em}
 .lg-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
@@ -1111,24 +1112,24 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
 <div class="scrim" id="lg-scrim" hidden>
   <form class="sheet" id="lg-sheet" novalidate role="dialog" aria-modal="true" aria-labelledby="lg-title">
     <div class="grab"></div>
-    <div class="sheet-h"><h2 id="lg-title">Logo or icon</h2><button type="button" class="icon-btn" id="lg-x" aria-label="Close">×</button></div>
-    <div class="seg lg-modes" id="lg-mode"><button type="button" data-mode="image" aria-pressed="true">Logo image</button><button type="button" data-mode="icon" aria-pressed="false">Icon</button></div>
+    <div class="sheet-h"><h2 id="lg-title">Brand</h2><button type="button" class="icon-btn" id="lg-x" aria-label="Close">×</button></div>
     <div class="lg-stage">
       <button type="button" class="lg-tile" id="lg-tile" aria-label="Choose a logo image"><canvas id="lg-canvas" width="256" height="256" hidden></canvas><span class="ph" id="lg-ph">Tap to choose an image</span></button>
       <div class="lg-side">
         <div class="lg-row" id="lg-row"></div>
+        <p class="lg-lab">Logo badge</p>
         <label class="lg-size" id="lg-size-wrap"><span>Size</span><input type="range" id="lg-size" min="50" max="100" value="80" aria-label="Logo size"></label>
-        <button type="button" class="btn sm" id="lg-pick">Choose image</button>
+        <div class="lg-btns"><button type="button" class="btn sm" id="lg-pick">Choose image</button><button type="button" class="btn sm ghost" id="lg-clear" hidden>Remove logo</button></div>
       </div>
     </div>
-    <div class="lg-icons" id="lg-icons" hidden><div class="lg-sw" id="lg-sw" role="radiogroup" aria-label="Icon colour"></div><div class="lg-grid" id="lg-grid" role="radiogroup" aria-label="Icon"></div></div>
+    <div class="lg-icons" id="lg-icons"><p class="lg-lab">Icon <small>· what the place sells, in the category colour</small></p><div class="lg-grid" id="lg-grid" role="radiogroup" aria-label="Icon"></div></div>
     <input type="file" id="lg-file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden>
     <label class="field"><span>Brand name</span><input id="lg-name" placeholder="e.g. Loft" autocomplete="off" maxlength="40"></label>
     <label class="field"><span>Also matches</span><input id="lg-match" placeholder="e.g. ロフト, Loft 渋谷店" autocomplete="off"></label>
     <p class="lg-hint" id="lg-hint"></p>
     <p class="err" id="lg-err" hidden></p>
     <div class="sheet-actions">
-      <button type="button" class="btn danger" id="lg-del" hidden>Remove logo</button>
+      <button type="button" class="btn danger" id="lg-del" hidden>Reset brand</button>
       <span class="spacer"></span>
       <button type="button" class="btn ghost" id="lg-cancel">Cancel</button>
       <button type="submit" class="btn primary" id="lg-save">Save</button>
@@ -1174,190 +1175,20 @@ const GLYPHS = [["train","Train","Travel","M7 3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3
 const GLYPH = Object.fromEntries(GLYPHS.map(g => [g[0], g[3]]));
 const glyphSVG = k => `<svg viewBox="0 0 24 24"><path fill="currentColor" d="${GLYPH[k] || GLYPH.star}"/></svg>`;
 const TRAIN = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3l1.5 2.5h-2.3L14.8 17H9.2l-1.4 2.5H5.5L7 17a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm-1 4v4h12V7H6Zm2 7.6a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Zm8 0a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z"/></svg>';
-const BRANDS = [
-  { re: /mcdonald|マクドナルド|マック/i, name: "McDonald's", logo: 'mcdonalds', si: 'mcdonalds', lc: '#FFC72C', bg: '#DB0007', fg: '#FFBC0D', t: 'M' },
-  { re: /starbucks|スターバックス|スタバ/i, name: 'Starbucks', logo: 'starbucks', si: 'starbucks', lc: '#006241', bg: '#006241', fg: '#FFFFFF', t: 'S' },
-  { re: /familymart|ファミリーマート|ファミマ/i, name: 'FamilyMart', logo: 'familymart', bg: 'linear-gradient(180deg,#0BA14B 0 52%,#0A6CB8 52% 100%)', fg: '#FFFFFF', t: 'F' },
-  { re: /7-?eleven|セブン/i, name: '7-Eleven', logo: '7-eleven', q: '7-Eleven', bg: '#F58220', fg: '#FFFFFF', t: '7' },
-  { re: /lawson|ローソン/i, name: 'Lawson', logo: 'lawson', bg: '#0068B7', fg: '#FFFFFF', t: 'L' },
-  { re: /muji|無印/i, name: 'MUJI', logo: 'muji', bg: '#7F0019', fg: '#FFFFFF', t: '無' },
-  { re: /uniqlo|ユニクロ/i, name: 'UNIQLO', logo: 'uniqlo', si: 'uniqlo', lc: '#FF0000', bg: '#E60012', fg: '#FFFFFF', t: 'U' },
-  { re: /maruetsu|マルエツ/i, name: 'Maruetsu', logo: 'maruetsu', bg: '#E8412C', fg: '#FFFFFF', t: 'M' },
-  { re: /鼎泰丰|鼎泰豐|din ?tai ?fung|ディンタイフォン/i, name: '鼎泰丰', logo: 'dintaifung', q: 'Din Tai Fung', bg: '#9E1B22', fg: '#FFFFFF', t: '鼎' },
-  { re: /magic tea|茶之魔手/i, name: 'MAGIC TEA', logo: 'magictea', q: 'Magic Tea', bg: '#1E1E1E', fg: '#F2C14E', t: '茶' },
-  { re: /横丁/, name: null, bg: '#B45309', fg: '#FFFFFF', t: '横' },
-  { re: /^club\b|クラブ/i, name: 'Club', bg: '#5B21B6', fg: '#FFFFFF', t: 'C' },
-  { re: /amazon|アマゾン/i, name: 'Amazon', logo: 'amazon', bg: '#232F3E', fg: '#FF9900', t: 'a' },
-  { re: /don ?quijote|ドン・?キホーテ|ドンキ/i, name: 'Don Quijote', logo: 'donki', q: 'Don Quijote', bg: '#FFE500', fg: '#1A1A1A', t: 'ド' },
-  { re: /matsuya|松屋/i, name: '松屋', logo: 'matsuya', q: 'Matsuya', bg: '#F7B500', fg: '#1A1A1A', t: '松' },
-  { re: /yoshinoya|吉野家/i, name: '吉野家', logo: 'yoshinoya', bg: '#F47A00', fg: '#FFFFFF', t: '吉' },
-  { re: /sukiya|すき家/i, name: 'すき家', logo: 'sukiya', bg: '#E50012', fg: '#FFFFFF', t: 'す' },
-  { re: /matsumoto ?kiyoshi|マツキヨ|マツモトキヨシ/i, name: 'マツキヨ', logo: 'matsukiyo', q: 'Matsumoto Kiyoshi', bg: '#FFE600', fg: '#004EA2', t: 'マ' },
-  { re: /ミニストップ|mini ?stop/i, name: 'MINISTOP', logo: 'ministop', q: 'MINISTOP', bg: '#E60012', fg: '#FFFFFF', t: 'M' },
-  { re: /デイリーヤマザキ|daily ?yamazaki|Daily Yamazaki/i, name: 'Daily Yamazaki', logo: 'dailyyamazaki', q: 'Daily Yamazaki', bg: '#C8102E', fg: '#FFFFFF', t: 'D' },
-  { re: /セイコーマート|seico ?mart/i, name: 'Seicomart', logo: 'seicomart', q: 'Seicomart', bg: '#E60012', fg: '#FFFFFF', t: 'S' },
-  { re: /イオンモール|aeon ?mall/i, name: 'AEON Mall', logo: 'aeonmall', q: 'AEON Mall', bg: '#C8007E', fg: '#FFFFFF', t: 'A' },
-  { re: /イオン|\baeon\b/i, name: 'AEON', logo: 'aeon', q: 'AEON', bg: '#C8007E', fg: '#FFFFFF', t: 'A' },
-  { re: /イトーヨーカドー|ito-?yokado/i, name: 'Ito-Yokado', logo: 'itoyokado', q: 'Ito-Yokado', bg: '#E60012', fg: '#FFFFFF', t: 'I' },
-  { re: /まいばすけっと|my ?basket/i, name: 'Maibasket', logo: 'maibasket', q: 'Maibasket', bg: '#1A8F3C', fg: '#FFFFFF', t: 'M' },
-  { re: /オーケーストア|\bok ?store\b/i, name: 'OK Store', logo: 'oks', q: 'OK Store', bg: '#0057B8', fg: '#FFFFFF', t: 'O' },
-  { re: /業務スーパー|gyomu ?super/i, name: 'Gyomu Super', logo: 'gyomusuper', q: 'Gyomu Super', bg: '#E60012', fg: '#FFFFFF', t: 'G' },
-  { re: /成城石井|seijo ?ishii/i, name: 'Seijo Ishii', logo: 'seijoishii', q: 'Seijo Ishii', bg: '#7A1F2B', fg: '#FFFFFF', t: 'S' },
-  { re: /西友|\bseiyu\b/i, name: 'Seiyu', logo: 'seiyu', q: 'Seiyu', bg: '#00A24A', fg: '#FFFFFF', t: 'S' },
-  { re: /カルディ|kaldi/i, name: 'KALDI Coffee Farm', logo: 'kaldi', q: 'KALDI Coffee Farm', bg: '#E4002B', fg: '#FFFFFF', t: 'K' },
-  { re: /ウエルシア|welcia/i, name: 'Welcia', logo: 'welcia', q: 'Welcia', bg: '#00A0E9', fg: '#FFFFFF', t: 'W' },
-  { re: /スギ薬局|sugi ?pharmacy/i, name: 'Sugi Pharmacy', logo: 'sugi', q: 'Sugi Pharmacy', bg: '#F39800', fg: '#FFFFFF', t: 'S' },
-  { re: /ツルハ|tsuruha/i, name: 'Tsuruha Drug', logo: 'tsuruha', q: 'Tsuruha Drug', bg: '#E60012', fg: '#FFFFFF', t: 'T' },
-  { re: /ココカラファイン|cocokara/i, name: 'Cocokara Fine', logo: 'cocokara', q: 'Cocokara Fine', bg: '#E60012', fg: '#FFFFFF', t: 'C' },
-  { re: /ダイソー|\bdaiso\b/i, name: 'Daiso', logo: 'daiso', q: 'Daiso', bg: '#E6007E', fg: '#FFFFFF', t: 'D' },
-  { re: /セリア|\bseria\b/i, name: 'Seria', logo: 'seria', q: 'Seria', bg: '#E60012', fg: '#FFFFFF', t: 'S' },
-  { re: /キャンドゥ|can ?do\b/i, name: 'Can Do', logo: 'cando', q: 'Can Do', bg: '#E60012', fg: '#FFFFFF', t: 'C' },
-  { re: /ワッツ|\bwatts\b/i, name: 'Watts', logo: 'watts', q: 'Watts', bg: '#E60012', fg: '#FFFFFF', t: 'W' },
-  { re: /ロフト|\bloft\b/i, name: 'Loft', logo: 'loft', q: 'Loft', bg: '#FFCC00', fg: '#1A1A1A', t: 'L' },
-  { re: /日本郵便|郵便局|japan ?post/i, name: 'Japan Post', logo: 'japanpost', q: 'Japan Post', bg: '#C8001E', fg: '#FFFFFF', t: 'J' },
-  { re: /東急ハンズ|tokyu ?hands/i, name: 'Tokyu Hands', logo: 'tokyuhands', q: 'Tokyu Hands', bg: '#E60012', fg: '#FFFFFF', t: 'T' },
-  { re: /ニトリ|nitori/i, name: 'Nitori', logo: 'nitori', q: 'Nitori', bg: '#0F5AA6', fg: '#FFFFFF', t: 'N' },
-  { re: /西松屋|nishimatsuya/i, name: 'Nishimatsuya', logo: 'nishimatsuya', q: 'Nishimatsuya', bg: '#E60012', fg: '#FFFFFF', t: 'N' },
-  { re: /ジーユー|\bgu\b/i, name: 'GU', logo: 'gu', q: 'GU', bg: '#E60012', fg: '#FFFFFF', t: 'G' },
-  { re: /しまむら|shimamura/i, name: 'Shimamura', logo: 'shimamura', q: 'Shimamura', bg: '#E60012', fg: '#FFFFFF', t: 'S' },
-  { re: /ワークマン|workman/i, name: 'Workman', logo: 'workman', q: 'Workman', bg: '#F39800', fg: '#FFFFFF', t: 'W' },
-  { re: /洋服の青山|aoyama ?(?:shoji|suit)/i, name: 'Aoyama', logo: 'aoyama', q: 'Aoyama', bg: '#0057B8', fg: '#FFFFFF', t: 'A' },
-  { re: /\baoki\b|\baoki\b/i, name: 'AOKI', logo: 'aoki', q: 'AOKI', bg: '#0057B8', fg: '#FFFFFF', t: 'A' },
-  { re: /ORIHICA|orihica/i, name: 'Orihica', logo: 'orihica', q: 'Orihica', bg: '#1A1A1A', fg: '#FFFFFF', t: 'O' },
-  { re: /ABCマート|abc[- ]?mart/i, name: 'ABC-Mart', logo: 'abcmart', q: 'ABC-Mart', bg: '#0057B8', fg: '#FFFFFF', t: 'A' },
-  { re: /ジンズ|\bjins\b/i, name: 'JINS', logo: 'jins', q: 'JINS', bg: '#1A1A1A', fg: '#FFFFFF', t: 'J' },
-  { re: /ゾフ|\bzoff\b/i, name: 'Zoff', logo: 'zoff', q: 'Zoff', bg: '#1A1A1A', fg: '#FFFFFF', t: 'Z' },
-  { re: /ヨドバシ|yodobashi/i, name: 'Yodobashi Camera', logo: 'yodobashi', q: 'Yodobashi Camera', bg: '#E60012', fg: '#FFFFFF', t: 'Y' },
-  { re: /ビックカメラ|bic ?camera/i, name: 'Bic Camera', logo: 'biccamera', q: 'Bic Camera', bg: '#E60012', fg: '#FFFFFF', t: 'B' },
-  { re: /ヤマダデンキ|yamada ?denki/i, name: 'Yamada Denki', logo: 'yamada', q: 'Yamada Denki', bg: '#E60012', fg: '#FFFFFF', t: 'Y' },
-  { re: /ケーズデンキ|k'?s ?denki/i, name: 'K\'s Denki', logo: 'ksdenki', q: 'K\'s Denki', bg: '#E60012', fg: '#FFFFFF', t: 'K' },
-  { re: /エディオン|edion/i, name: 'Edion', logo: 'edion', q: 'Edion', bg: '#E60012', fg: '#FFFFFF', t: 'E' },
-  { re: /ノジマ|nojima/i, name: 'Nojima', logo: 'nojima', q: 'Nojima', bg: '#E60012', fg: '#FFFFFF', t: 'N' },
-  { re: /丸亀製麺|marugame/i, name: 'Marugame Seimen', logo: 'marugame', q: 'Marugame Seimen', bg: '#E60012', fg: '#FFFFFF', t: 'M' },
-  { re: /はなまるうどん|hanamaru/i, name: 'Hanamaru Udon', logo: 'hanamaru', q: 'Hanamaru Udon', bg: '#E60012', fg: '#FFFFFF', t: 'H' },
-  { re: /富士そば|fuji ?soba/i, name: 'Fuji Soba', logo: 'fujisoba', q: 'Fuji Soba', bg: '#E60012', fg: '#FFFFFF', t: 'F' },
-  { re: /幸楽苑|kourakuen/i, name: 'Kourakuen', logo: 'kourakuen', q: 'Kourakuen', bg: '#E60012', fg: '#FFFFFF', t: 'K' },
-  { re: /天下一品|tenkaippin/i, name: 'Tenkaippin', logo: 'tenkaippin', q: 'Tenkaippin', bg: '#E60012', fg: '#FFFFFF', t: 'T' },
-  { re: /一蘭|ichiran/i, name: 'Ichiran', logo: 'ichiran', q: 'Ichiran', bg: '#E60012', fg: '#FFFFFF', t: 'I' },
-  { re: /餃子の王将|gyoza no ohsho/i, name: 'Gyoza no Ohsho', logo: 'ohsho', q: 'Gyoza no Ohsho', bg: '#E60012', fg: '#FFFFFF', t: 'G' },
-  { re: /日高屋|hidakaya/i, name: 'Hidakaya', logo: 'hidakaya', q: 'Hidakaya', bg: '#E60012', fg: '#FFFFFF', t: 'H' },
-  { re: /大戸屋|ootoya/i, name: 'Ootoya', logo: 'ootoya', q: 'Ootoya', bg: '#E60012', fg: '#FFFFFF', t: 'O' },
-  { re: /モスバーガー|mos ?burger/i, name: 'Mos Burger', logo: 'mos', q: 'Mos Burger', bg: '#E60012', fg: '#FFFFFF', t: 'M' },
-  { re: /ロッテリア|lotteria/i, name: 'Lotteria', logo: 'lotteria', q: 'Lotteria', bg: '#E60012', fg: '#FFFFFF', t: 'L' },
-  { re: /フレッシュネス|freshness ?burger/i, name: 'Freshness Burger', logo: 'freshness', q: 'Freshness Burger', bg: '#1A8F3C', fg: '#FFFFFF', t: 'F' },
-  { re: /ウェンディーズ|wendy'?s/i, name: 'Wendy\'s', logo: 'wendys', q: 'Wendy\'s', bg: '#E2203D', fg: '#FFFFFF', t: 'W' },
-  { re: /サブウェイ|^subway$/i, name: 'Subway', logo: 'subway', q: 'Subway', bg: '#00843D', fg: '#FFFFFF', t: 'S' },
-  { re: /サイゼリヤ|saizeriya/i, name: 'Saizeriya', logo: 'saizeriya', q: 'Saizeriya', bg: '#00843D', fg: '#FFFFFF', t: 'S' },
-  { re: /ガスト|\bgusto\b/i, name: 'Gusto', logo: 'gusto', q: 'Gusto', bg: '#E60012', fg: '#FFFFFF', t: 'G' },
-  { re: /ロイヤルホスト|royal ?host/i, name: 'Royal Host', logo: 'royalhost', q: 'Royal Host', bg: '#1A1A1A', fg: '#FFFFFF', t: 'R' },
-  { re: /ジョナサン|jonathan'?s/i, name: 'Jonathan\'s', logo: 'jonathans', q: 'Jonathan\'s', bg: '#E60012', fg: '#FFFFFF', t: 'J' },
-  { re: /デニーズ|denny'?s/i, name: 'Denny\'s', logo: 'dennys', q: 'Denny\'s', bg: '#F39800', fg: '#FFFFFF', t: 'D' },
-  { re: /ココス|coco'?s\b/i, name: 'Coco\'s', logo: 'cocos', q: 'Coco\'s', bg: '#E60012', fg: '#FFFFFF', t: 'C' },
-  { re: /バーミヤン|bamiyan/i, name: 'Bamiyan', logo: 'bamiyan', q: 'Bamiyan', bg: '#E60012', fg: '#FFFFFF', t: 'B' },
-  { re: /CoCo壱番屋|coco ?壱|ココイチ/i, name: 'CoCo Ichibanya', logo: 'cocoichi', q: 'CoCo Ichibanya', bg: '#F39800', fg: '#FFFFFF', t: 'C' },
-  { re: /くら寿司|kura ?sushi/i, name: 'Kura Sushi', logo: 'kurasushi', q: 'Kura Sushi', bg: '#E60012', fg: '#FFFFFF', t: 'K' },
-  { re: /スシロー|sushiro/i, name: 'Sushiro', logo: 'sushiro', q: 'Sushiro', bg: '#E60012', fg: '#FFFFFF', t: 'S' },
-  { re: /はま寿司|hama ?sushi/i, name: 'Hama Sushi', logo: 'hamasushi', q: 'Hama Sushi', bg: '#E60012', fg: '#FFFFFF', t: 'H' },
-  { re: /かっぱ寿司|kappa ?sushi/i, name: 'Kappa Sushi', logo: 'kappasushi', q: 'Kappa Sushi', bg: '#E60012', fg: '#FFFFFF', t: 'K' },
-  { re: /鳥貴族|torikizoku/i, name: 'Torikizoku', logo: 'torikizoku', q: 'Torikizoku', bg: '#E60012', fg: '#FFFFFF', t: 'T' },
-  { re: /和民|watami/i, name: 'Watami', logo: 'watami', q: 'Watami', bg: '#E60012', fg: '#FFFFFF', t: 'W' },
-  { re: /ドミノ・?ピザ|domino'?s/i, name: 'Domino\'s Pizza', logo: 'dominos', q: 'Domino\'s Pizza', bg: '#006491', fg: '#FFFFFF', t: 'D' },
-  { re: /ピザーラ|pizza-?la/i, name: 'Pizza-La', logo: 'pizzala', q: 'Pizza-La', bg: '#E60012', fg: '#FFFFFF', t: 'P' },
-  { re: /ミスタードーナツ|ミスド|mister ?donut/i, name: 'Mister Donut', logo: 'misterdonut', q: 'Mister Donut', bg: '#E4002B', fg: '#FFFFFF', t: 'M' },
-  { re: /サーティワン|baskin/i, name: '31 Ice Cream', logo: 'baskin', q: '31 Ice Cream', bg: '#E4007F', fg: '#FFFFFF', t: '3' },
-  { re: /ゴンチャ|gong ?cha/i, name: 'Gong cha', logo: 'gongcha', q: 'Gong cha', bg: '#E60012', fg: '#FFFFFF', t: 'G' },
-  { re: /ドトール|doutor/i, name: 'Doutor', logo: 'doutor', q: 'Doutor', bg: '#5B3A29', fg: '#FFFFFF', t: 'D' },
-  { re: /タリーズ|tully'?s/i, name: 'Tully\'s Coffee', logo: 'tullys', q: 'Tully\'s Coffee', bg: '#7A1F2B', fg: '#FFFFFF', t: 'T' },
-  { re: /エクセルシオール|excelsior/i, name: 'Excelsior Caffe', logo: 'excelsior', q: 'Excelsior Caffe', bg: '#7A1F2B', fg: '#FFFFFF', t: 'E' },
-  { re: /コメダ|komeda/i, name: 'Komeda\'s Coffee', logo: 'komeda', q: 'Komeda\'s Coffee', bg: '#7A1F2B', fg: '#FFFFFF', t: 'K' },
-  { re: /プロント|\bpronto\b/i, name: 'Pronto', logo: 'pronto', q: 'Pronto', bg: '#7A1F2B', fg: '#FFFFFF', t: 'P' },
-  { re: /サンマルク|saint ?marc/i, name: 'Saint Marc Cafe', logo: 'saintmarc', q: 'Saint Marc Cafe', bg: '#7A1F2B', fg: '#FFFFFF', t: 'S' },
-  { re: /山崎製パン|ヤマザキ|yamazaki ?bread/i, name: 'Yamazaki Baking', logo: 'yamazaki', q: 'Yamazaki Baking', bg: '#0057B8', fg: '#FFFFFF', t: 'Y' },
-  { re: /伊勢丹|isetan/i, name: 'Isetan', logo: 'isetan', q: 'Isetan', bg: '#E60012', fg: '#FFFFFF', t: 'I' },
-  { re: /三越|mitsukoshi/i, name: 'Mitsukoshi', logo: 'mitsukoshi', q: 'Mitsukoshi', bg: '#E60012', fg: '#FFFFFF', t: 'M' },
-  { re: /高島屋|takashimaya/i, name: 'Takashimaya', logo: 'takashimaya', q: 'Takashimaya', bg: '#1A8F3C', fg: '#FFFFFF', t: 'T' },
-  { re: /大丸|daimaru/i, name: 'Daimaru', logo: 'daimaru', q: 'Daimaru', bg: '#E60012', fg: '#FFFFFF', t: 'D' },
-  { re: /松坂屋|matsuzakaya/i, name: 'Matsuzakaya', logo: 'matsuzakaya', q: 'Matsuzakaya', bg: '#E60012', fg: '#FFFFFF', t: 'M' },
-  { re: /丸井|\bmarui\b/i, name: 'Marui', logo: 'marui', q: 'Marui', bg: '#E60012', fg: '#FFFFFF', t: 'M' },
-  { re: /パルコ|\bparco\b/i, name: 'Parco', logo: 'parco', q: 'Parco', bg: '#E60012', fg: '#FFFFFF', t: 'P' },
-  { re: /ルミネ|lumine/i, name: 'Lumine', logo: 'lumine', q: 'Lumine', bg: '#E60012', fg: '#FFFFFF', t: 'L' },
-  { re: /ららぽーと|lalaport/i, name: 'LaLaport', logo: 'lalaport', q: 'LaLaport', bg: '#E60012', fg: '#FFFFFF', t: 'L' },
-  { re: /蔦屋|tsutaya/i, name: 'Tsutaya', logo: 'tsutaya', q: 'Tsutaya', bg: '#0057B8', fg: '#FFFFFF', t: 'T' },
-  { re: /エキュート|\becute\b/i, name: 'Ecute', logo: 'ecute', q: 'Ecute', bg: '#E60012', fg: '#FFFFFF', t: 'E' },
-  { re: /アトレ|\batre\b/i, name: 'Atre', logo: 'atre', q: 'Atre', bg: '#E60012', fg: '#FFFFFF', t: 'A' },
-  { re: /紀伊國屋|紀伊国屋|kinokuniya/i, name: 'Kinokuniya', logo: 'kinokuniya', q: 'Kinokuniya', bg: '#E60012', fg: '#FFFFFF', t: 'K' },
-  { re: /丸善|maruzen/i, name: 'Maruzen', logo: 'maruzen', q: 'Maruzen', bg: '#E60012', fg: '#FFFFFF', t: 'M' },
-  { re: /三省堂|sanseido/i, name: 'Sanseido', logo: 'sanseido', q: 'Sanseido', bg: '#E60012', fg: '#FFFFFF', t: 'S' },
-  { re: /ブックオフ|book ?off/i, name: 'Book Off', logo: 'bookoff', q: 'Book Off', bg: '#0057B8', fg: '#FFFFFF', t: 'B' },
-  { re: /ゲオ|\bgeo\b/i, name: 'Geo', logo: 'geo', q: 'Geo', bg: '#E60012', fg: '#FFFFFF', t: 'G' },
-  { re: /ハードオフ|hard ?off/i, name: 'Hard Off', logo: 'hardoff', q: 'Hard Off', bg: '#E60012', fg: '#FFFFFF', t: 'H' },
-  { re: /セカンドストリート|2nd ?street/i, name: '2nd Street', logo: '2ndstreet', q: '2nd Street', bg: '#E60012', fg: '#FFFFFF', t: '2' },
-  { re: /コメ兵|komehyo/i, name: 'Komehyo', logo: 'komehyo', q: 'Komehyo', bg: '#E60012', fg: '#FFFFFF', t: 'K' },
-  { re: /コーナン|\bkonan\b/i, name: 'Konan', logo: 'konan', q: 'Konan', bg: '#0057B8', fg: '#FFFFFF', t: 'K' },
-  { re: /カインズ|cainz/i, name: 'Cainz', logo: 'cainz', q: 'Cainz', bg: '#E60012', fg: '#FFFFFF', t: 'C' },
-  { re: /\bdcm\b|\bdcm\b/i, name: 'DCM', logo: 'dcm', q: 'DCM', bg: '#E60012', fg: '#FFFFFF', t: 'D' },
-  { re: /コメリ|komeri/i, name: 'Komeri', logo: 'komeri', q: 'Komeri', bg: '#E60012', fg: '#FFFFFF', t: 'K' },
-  { re: /島忠|shimachu/i, name: 'Shimachu', logo: 'shimachu', q: 'Shimachu', bg: '#E60012', fg: '#FFFFFF', t: 'S' },
-  { re: /ニューデイズ|ニュースデイズ|new ?days/i, name: 'NewDays', logo: 'newdays', q: 'NewDays', bg: '#0057B8', fg: '#FFFFFF', t: 'N' },
-  { re: /QBハウス|qb ?house/i, name: 'QB House', logo: 'qbhouse', q: 'QB House', bg: '#E60012', fg: '#FFFFFF', t: 'Q' },
-  { re: /apple ?music|アップルミュージック/i, name: 'Apple Music', logo: 'applemusic', si: 'applemusic', lc: '#FA243C', bg: '#FA243C', fg: '#FFFFFF', t: '♪' },
-  { re: /ikea|イケア/i, name: 'IKEA', logo: 'ikea', si: 'ikea', lc: '#0058A3', bg: '#0058A3', fg: '#FFDA1A', t: 'I' },
-  { re: /nike|ナイキ/i, name: 'Nike', logo: 'nike', si: 'nike', lc: '#111111', bg: '#111111', fg: '#FFFFFF', t: 'N' },
-  { re: /adidas|アディダス/i, name: 'adidas', logo: 'adidas', si: 'adidas', lc: '#000000', bg: '#000000', fg: '#FFFFFF', t: 'a' },
-  { re: /h&m|h＆m|エイチ・?アンド・?エム/i, name: 'H&M', logo: 'hm', si: 'handm', lc: '#E50010', bg: '#E50010', fg: '#FFFFFF', t: 'H' },
-  { re: /zara|ザラ/i, name: 'ZARA', logo: 'zara', si: 'zara', lc: '#000000', bg: '#000000', fg: '#FFFFFF', t: 'Z' },
-  { re: /uber ?eats|ウーバーイーツ/i, name: 'Uber Eats', logo: 'ubereats', si: 'ubereats', lc: '#06C167', bg: '#06C167', fg: '#FFFFFF', t: 'U' },
-  { re: /\buber\b|ウーバー/i, name: 'Uber', logo: 'uber', si: 'uber', lc: '#000000', bg: '#000000', fg: '#FFFFFF', t: 'U' },
-  { re: /netflix|ネットフリックス/i, name: 'Netflix', logo: 'netflix', si: 'netflix', lc: '#E50914', bg: '#E50914', fg: '#FFFFFF', t: 'N' },
-  { re: /spotify|スポティファイ/i, name: 'Spotify', logo: 'spotify', si: 'spotify', lc: '#1DB954', bg: '#1DB954', fg: '#FFFFFF', t: 'S' },
-  { re: /playstation|プレイステーション/i, name: 'PlayStation', logo: 'playstation', si: 'playstation', lc: '#003791', bg: '#003791', fg: '#FFFFFF', t: 'P' },
-  { re: /steam|スチーム/i, name: 'Steam', logo: 'steam', si: 'steam', lc: '#000000', bg: '#171A21', fg: '#FFFFFF', t: 'S' },
-  { re: /rakuten|楽天/i, name: 'Rakuten', logo: 'rakuten', si: 'rakuten', lc: '#BF0000', bg: '#BF0000', fg: '#FFFFFF', t: '楽' },
-  { re: /kfc|ケンタッキー/i, name: 'KFC', logo: 'kfc', si: 'kfc', lc: '#F40027', bg: '#F40027', fg: '#FFFFFF', t: 'K' },
-  { re: /burger ?king|バーガーキング/i, name: 'Burger King', logo: 'burgerking', si: 'burgerking', lc: '#D62300', bg: '#D62300', fg: '#FFFFFF', t: 'B' },
-  { re: /harbs|ハーブス/i, name: 'HARBS', logo: 'harbs', lc: '#7A4A1E', bg: '#FFF0A8', fg: '#7A4A1E', t: 'H' },
-  { re: /apple/i, name: 'Apple', logo: 'apple', si: 'apple', lc: '#000000', bg: '#1D1D1F', fg: '#FFFFFF', t: '' },
-];
 const LOGO_MISSING = new Set();
 // The icon a merchant wears: what the place sells (coffee, ramen, store…), from the Kakeibo icon library, in its category colour.
-// Brands are listed by logo slug; anyone else gets their category's icon. (Aaron 2026-12-06, direction 5b)
+// A brand sets its own icon in the brand list; anyone else gets their category's icon. (Aaron 2026-12-06, direction 5b)
 const CAT_GLYPH = { 'Eating out': 'restaurant', 'Groceries': 'basket', 'Transport': 'train', 'Household supplies': 'home', 'Entertainment': 'movie', 'Shopping': 'bag', 'Health': 'heart', 'Bills & utilities': 'bolt', 'Other': 'star' };
-const BRAND_ICON = {
-  familymart: 'store', '7-eleven': 'store', lawson: 'store', ministop: 'store', dailyyamazaki: 'store', seicomart: 'store', newdays: 'store', maruetsu: 'cart',
-  aeon: 'cart', aeonmall: 'cart', itoyokado: 'cart', maibasket: 'cart', oks: 'cart', gyomusuper: 'cart', seijoishii: 'cart', seiyu: 'cart',
-  starbucks: 'coffee', kaldi: 'coffee', doutor: 'coffee', tullys: 'coffee', excelsior: 'coffee', komeda: 'coffee', pronto: 'coffee', saintmarc: 'coffee',
-  magictea: 'tea', gongcha: 'tea', mcdonalds: 'burger', mos: 'burger', lotteria: 'burger', freshness: 'burger', wendys: 'burger', subway: 'burger',
-  kfc: 'burger', burgerking: 'burger', matsuya: 'bento', yoshinoya: 'bento', sukiya: 'bento', ootoya: 'bento', ubereats: 'bento', marugame: 'ramen',
-  hanamaru: 'ramen', fujisoba: 'ramen', kourakuen: 'ramen', tenkaippin: 'ramen', ichiran: 'ramen', hidakaya: 'ramen', dintaifung: 'restaurant', ohsho: 'restaurant',
-  saizeriya: 'restaurant', gusto: 'restaurant', royalhost: 'restaurant', jonathans: 'restaurant', dennys: 'restaurant', cocos: 'restaurant', bamiyan: 'restaurant', cocoichi: 'restaurant',
-  watami: 'restaurant', kurasushi: 'sushi', sushiro: 'sushi', hamasushi: 'sushi', kappasushi: 'sushi', torikizoku: 'beer', dominos: 'pizza', pizzala: 'pizza',
-  misterdonut: 'dessert', baskin: 'dessert', yamazaki: 'bakery', harbs: 'cake', matsukiyo: 'pill', welcia: 'pill', sugi: 'pill', tsuruha: 'pill',
-  cocokara: 'pill', daiso: 'tag', seria: 'tag', cando: 'tag', watts: 'tag', donki: 'tag', jins: 'tag', zoff: 'tag',
-  hardoff: 'tag', '2ndstreet': 'tag', komehyo: 'tag', loft: 'gift', tokyuhands: 'gift', nitori: 'home', nishimatsuya: 'home', ikea: 'home',
-  konan: 'home', cainz: 'home', dcm: 'home', komeri: 'home', shimachu: 'home', uniqlo: 'clothes', gu: 'clothes', shimamura: 'clothes',
-  workman: 'clothes', aoyama: 'clothes', aoki: 'clothes', orihica: 'clothes', hm: 'clothes', zara: 'clothes', abcmart: 'shoes', nike: 'shoes',
-  adidas: 'shoes', yodobashi: 'laptop', biccamera: 'laptop', yamada: 'laptop', ksdenki: 'laptop', edion: 'laptop', nojima: 'laptop', muji: 'bag',
-  isetan: 'bag', mitsukoshi: 'bag', takashimaya: 'bag', daimaru: 'bag', matsuzakaya: 'bag', marui: 'bag', parco: 'bag', lumine: 'bag',
-  lalaport: 'bag', ecute: 'bag', atre: 'bag', amazon: 'parcel', rakuten: 'parcel', tsutaya: 'books', kinokuniya: 'books', maruzen: 'books',
-  sanseido: 'books', bookoff: 'books', geo: 'games', playstation: 'games', steam: 'games', japanpost: 'mail', qbhouse: 'haircut', applemusic: 'music',
-  spotify: 'music', netflix: 'movie', uber: 'taxi', apple: 'phone',
-};
 /* The logo is a small round badge on the icon's corner. The circle takes the logo's own background colour: a logo printed
    on a colour block (Uniqlo, Nitori, Loft) fills the circle with the block and scales what is drawn on it; a logo on white
    is cropped to its mark. Wordmark-heavy logos use their logomark only (crop, as fractions of the PNG). Results are cached. */
-const PON_DE_RING = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#fff"/>' + [...Array(8)].map((_, i) => `<circle cx="${(16 + 7.4 * Math.cos(i * Math.PI / 4)).toFixed(2)}" cy="${(16 + 7.4 * Math.sin(i * Math.PI / 4)).toFixed(2)}" r="3.4" fill="#E9A23B" stroke="#A8641C" stroke-width=".9"/>`).join('') + '</svg>');
-const BADGE_OPT = {
-  amazon: { raw: 1 }, misterdonut: { url: PON_DE_RING },
-  dominos: { crop: [0.086, 0.406, 0.27, 0.594] }, doutor: { crop: [0.086, 0.426, 0.371, 0.57] }, lotteria: { crop: [0.734, 0.438, 0.914, 0.562] },
-  itoyokado: { crop: [0.086, 0.395, 0.293, 0.602] }, daimaru: { crop: [0.078, 0.43, 0.223, 0.566] }, cocoichi: { crop: [0.121, 0.426, 0.273, 0.57] },
-  pizzala: { crop: [0.109, 0.41, 0.266, 0.586] }, harbs: { crop: [.34, .452, .66, .534], bgc: 1 },
-};
+const BADGE_OPTS = new Map();   // badge src → how to cut it (from the brand entry)
 const BADGES = new Map();
 function badgeOf(im, opt = {}) {
   if (opt.raw) return im.getAttribute('src');
   const N = 96, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d', { willReadFrequently: true });
   x.fillStyle = '#fff'; x.fillRect(0, 0, N, N);
-  const W = im.naturalWidth || N, H = im.naturalHeight || N, cr = opt.crop || [0, 0, 1, 1];
+  const W = im.naturalWidth || im.width || N, H = im.naturalHeight || im.height || N, cr = opt.crop || [0, 0, 1, 1];
   if (opt.bgc) x.drawImage(im, cr[0] * W, cr[1] * H, 1, 1, 0, 0, N, N);
   const sx = cr[0] * W, sy = cr[1] * H, sw = (cr[2] - cr[0]) * W, sh = (cr[3] - cr[1]) * H, k = Math.min(N / sw, N / sh) * .92;
   x.drawImage(im, sx, sy, sw, sh, (N - sw * k) / 2, (N - sh * k) / 2, sw * k, sh * k);
@@ -1388,7 +1219,7 @@ document.addEventListener('load', ev => {
   if (!(im && im.tagName === 'IMG' && im.classList.contains('lbadge')) || im.src.startsWith('data:')) return;
   const src = im.getAttribute('src');
   let u = BADGES.get(src);
-  if (u === undefined) { try { u = badgeOf(im, BADGE_OPT[im.dataset.logo] || {}); } catch (_) { u = im.getAttribute('src'); } BADGES.set(src, u); if (/\.svg$/.test(src)) BADGES.set(src.replace(/\.svg$/, '.png'), u); }
+  if (u === undefined) { try { u = badgeOf(im, BADGE_OPTS.get(src) || {}); } catch (_) { u = im.getAttribute('src'); } BADGES.set(src, u); if (/\.svg$/.test(src)) BADGES.set(src.replace(/\.svg$/, '.png'), u); }
   if (u && u !== src) im.src = u;
   im.classList.add('ok');
 }, true);
@@ -1407,7 +1238,7 @@ async function syncLogos() {
   if (!SRV.on || !SRV.cloud) return;
   let tried = {}; try { tried = JSON.parse(localStorage.getItem(LOGO_TRIED_KEY)) || {}; } catch (_) {}
   const now = Date.now(), seen = new Map();
-  for (const e of S.items) { const b = brandOf(e); if (b && b.logo && b.name && LOGO_MISSING.has(b.logo) && !(now - (tried[b.logo] || 0) < 864e5)) seen.set(b.logo, { slug: b.logo, q: b.q || b.name, si: b.si, lc: b.lc || (/^#/.test(b.bg) ? b.bg : '#000000') }); }
+  for (const e of S.items) { const b = brandOf(e); if (b && b.logo && b.name && LOGO_MISSING.has(b.logo) && !(now - (tried[b.logo] || 0) < 864e5)) seen.set(b.logo, { slug: b.logo, q: b.q || b.name, si: b.si, lc: b.lc || '#000000' }); }
   if (!seen.size) return 0;
   seen.forEach((_, k) => { tried[k] = now; }); try { localStorage.setItem(LOGO_TRIED_KEY, JSON.stringify(tried)); } catch (_) {}
   try {
@@ -1419,29 +1250,37 @@ async function syncLogos() {
   } catch (_) { return 0; }
 }
 const isTrain = e => e.category === 'Transport' && /駅|→|suica|train|jr|metro/i.test((e.merchant || '') + ' ' + (e.note || ''));
-// Logos uploaded in the app (kept on the server). A merchant matches when its name contains one of the brand's names,
-// ignoring case, spaces and punctuation, so "ロフト 渋谷店" and "LOFT Shibuya" both find a brand saved as ロフト / Loft.
-const UB_KEY = 'kakeibo.ubrands';
+/* The brand list (kept on the server, edited in the app). Built-in brands are seed entries from brands.json; every entry
+   can carry an icon, a logo image and badge settings. A merchant matches a brand when its name contains one of the brand's
+   names (ignoring case, spaces and punctuation; the longest name wins), or else the brand's pattern. Cached on the device. */
+const UB_KEY = 'kakeibo.brands';
 let UBRANDS = []; try { UBRANDS = JSON.parse(localStorage.getItem(UB_KEY)) || []; } catch (_) {}
 const normName = t => String(t || '').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
+const RE_CACHE = new Map(), reOf = src => { if (!RE_CACHE.has(src)) { let r = null; try { r = new RegExp(src, 'i'); } catch (_) {} RE_CACHE.set(src, r); } return RE_CACHE.get(src); };
 function setUBrands(list) { UBRANDS = Array.isArray(list) ? list : []; try { localStorage.setItem(UB_KEY, JSON.stringify(UBRANDS)); } catch (_) {} }
 function ubrandOf(m) {
   const n = normName(m); if (!n) return null;
   let best = null, len = 0;
-  for (const b of UBRANDS) for (const k of b.match || []) { const kn = normName(k); if (kn.length >= 2 && n.includes(kn) && kn.length > len) { best = b; len = kn.length; } }
+  for (const b of UBRANDS) {
+    for (const k of b.match || []) { const kn = normName(k); if (kn.length >= 2 && n.includes(kn) && kn.length > len) { best = b; len = kn.length; } }
+    if (!len && !best && b.re) { const r = reOf(b.re); if (r && r.test(m)) best = b; }
+  }
   return best;
 }
 async function loadUBrands() {
-  if (!SRV.on || !SRV.cloud) return;
-  try { const r = await fetch('api/brands', { cache: 'no-store' }); if (!r.ok) return; const j = await r.json(); const before = JSON.stringify(UBRANDS); setUBrands(j.brands); if (JSON.stringify(UBRANDS) !== before) render(); } catch (_) {}
+  try {
+    const r = await fetch(SRV.on && SRV.cloud ? 'api/brands' : 'brands.json', { cache: 'no-store' }); if (!r.ok) return;
+    const j = await r.json();
+    const list = j.version ? (j.brands || []).map(b => ({ id: 'seed-' + b.seed, match: [], ...b })) : j.brands;
+    const before = JSON.stringify(UBRANDS); setUBrands(list); if (JSON.stringify(UBRANDS) !== before) render();
+  } catch (_) {}
 }
-function builtinOf(m) { for (const b of BRANDS) if (b.re.test(m)) return b; return null; }
+// What a row needs from its brand: name, icon, logo image and badge cut. logo = built-in image slug (logos/<slug>.png, or .svg
+// fetched online on Refresh), ulogo = image uploaded in the app (ulogos/<id>.png).
 function brandOf(e) {
-  const m = e.merchant || '';
-  const u = ubrandOf(m), b = builtinOf(m);
-  if (u && u.icon) return { name: u.name, uicon: u.icon, ucolor: u.color || '#5B4FF5' };
-  if (u) return { ...(b || { bg: '#FFFFFF', fg: '#12131F' }), name: u.name, ulogo: u.id, t: (b && b.t) || u.name.charAt(0).toUpperCase() };
-  return b;
+  const u = ubrandOf(e.merchant || '');
+  if (!u) return null;
+  return { id: u.id, name: u.name, icon: u.icon, ulogo: u.logo || null, logo: u.logo ? null : u.file || null, badge: u.badge, q: u.q, si: u.si, lc: u.lc };
 }
 const TOPUP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5" stroke-width="1.8" opacity=".55"/><path d="M12 7.8v8.4M7.8 12h8.4"/></svg>';
 function markHTML(e) {
@@ -1449,13 +1288,13 @@ function markHTML(e) {
   const dest = topupTo(e);
   if (dest) { const a = cardArt(dest); return `<span class="mark cc t-${a.tex || 'grain'}" style="--bg:${a.bg};--ink-c:${a.ink};--r:11px" aria-hidden="true">${TOPUP}</span>`; }
   const b = brandOf(e);
-  if (b && b.uicon) return `<span class="mark" style="background:color-mix(in srgb,${b.ucolor} 16%,transparent);color:${b.ucolor}" aria-hidden="true">${glyphSVG(b.uicon)}</span>`;
   if (isTrain(e) && !b) { const c = catColor('Transport'); return `<span class="mark" style="background:color-mix(in srgb,${c} 16%,transparent);color:${c}" aria-hidden="true">${TRAIN}</span>`; }
   const cat = e.kind === 'transfer' ? 'Other' : e.category || 'Other', c = e.kind === 'transfer' ? '#64748B' : catColor(cat);
-  const icon = glyphSVG((b && BRAND_ICON[b.logo]) || CAT_GLYPH[cat] || 'star');
+  const icon = glyphSVG((b && b.icon) || CAT_GLYPH[cat] || 'star');
   let badge = '';
   if (b) {
-    const src = b.ulogo ? `ulogos/${b.ulogo}.png` : b.logo && BADGE_OPT[b.logo] && BADGE_OPT[b.logo].url ? BADGE_OPT[b.logo].url : b.logo && !LOGO_MISSING.has(b.logo) ? `logos/${b.logo}.png` : '';
+    const src = b.ulogo ? `ulogos/${b.ulogo}.png` : b.badge && b.badge.url ? b.badge.url : b.logo && !LOGO_MISSING.has(b.logo) ? `logos/${b.logo}.png` : '';
+    if (src && b.badge && !b.ulogo) BADGE_OPTS.set(src, b.badge);
     const done = src && BADGES.get(src);
     if (src && done !== null) badge = done ? `<img class="lbadge ok" src="${done}" alt="">` : `<img class="lbadge" src="${src}" alt=""${b.logo && !b.ulogo ? ` data-logo="${b.logo}"` : ''}>`;
   }
@@ -1819,7 +1658,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-06.54';
+const BUILD = '2026-12-06.55';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -2822,8 +2661,8 @@ function syncLogoBtn() {
   if (!can) return;
   const u = ubrandOf(m);
   btn.innerHTML = markHTML({ merchant: m, category: S.cat || 'Eating out' }) + `<span class="badge">${CAM}</span>`;
-  btn.setAttribute('aria-label', (u ? 'Change logo for ' : 'Upload logo for ') + m);
-  lab.textContent = u ? 'Change logo' : 'Upload logo';
+  btn.setAttribute('aria-label', (u ? 'Edit brand ' : 'Add a logo or icon for ') + m);
+  lab.textContent = u ? 'Edit brand' : 'Add logo';
 }
 const LG = { img: null, box: null, ub: null, merchant: '' };
 function lgMatches(name, extra) { return [...new Set([name, ...String(extra || '').split(/[,、，\n]/)].map(t => t.trim()).filter(t => normName(t).length >= 2))]; }
@@ -2832,79 +2671,59 @@ function lgCount() {
   const set = new Set(S.items.filter(e => { const n = normName(e.merchant); return keys.some(k => n.includes(k)); }).map(e => e.id));
   return set.size;
 }
-const GLYPH_COLORS = ['#FF6B4A', '#F5A524', '#1FB87A', '#22B8CF', '#3E8BFF', '#5B4FF5', '#9A6BFF', '#F0509A', '#94A3B8'];
-function lgMode(m) {
-  LG.mode = m;
-  document.querySelectorAll('#lg-mode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
-  const ic = m === 'icon';
-  $('#lg-icons').hidden = !ic; $('#lg-pick').hidden = ic; $('#lg-size-wrap').hidden = ic;
-  $('#lg-tile').setAttribute('aria-label', ic ? 'Icon preview' : 'Choose a logo image');
-  if (ic && !$('#lg-grid').childElementCount) {
-    const groups = [...new Set(GLYPHS.map(g => g[2]))];
-    $('#lg-grid').innerHTML = groups.map(gr => `<h3>${esc(gr)}</h3><div class="lg-g">${GLYPHS.filter(g => g[2] === gr).map(g => `<button type="button" data-glyph="${g[0]}" title="${esc(g[1])}" aria-label="${esc(g[1])}" aria-pressed="false">${glyphSVG(g[0])}</button>`).join('')}</div>`).join('');
-    $('#lg-sw').innerHTML = GLYPH_COLORS.map(c => `<button type="button" data-gc="${c}" style="--c:${c}" aria-label="Colour ${c}" aria-pressed="false"></button>`).join('');
-  }
-  lgRender();
+// The brand sheet: one place to set a merchant's icon and logo badge (built-in brands included). Saved to the brand list.
+function lgIconGrid() {
+  if ($('#lg-grid').childElementCount) return;
+  const groups = [...new Set(GLYPHS.map(g => g[2]))];
+  $('#lg-grid').innerHTML = groups.map(gr => `<h3>${esc(gr)}</h3><div class="lg-g">${GLYPHS.filter(g => g[2] === gr).map(g => `<button type="button" data-glyph="${g[0]}" title="${esc(g[1])}" aria-label="${esc(g[1])}" aria-pressed="false">${glyphSVG(g[0])}</button>`).join('')}</div>`).join('');
 }
+// The image the brand has now (an upload or the built-in file), unless it was removed in this sheet
+const lgOldSrc = () => !LG.ub || LG.cleared ? '' : LG.ub.logo ? `ulogos/${LG.ub.logo}.png` : LG.ub.badge && LG.ub.badge.url ? LG.ub.badge.url : LG.ub.file && !LOGO_MISSING.has(LG.ub.file) ? `logos/${LG.ub.file}.png` : '';
 function lgRender() {
-  if (LG.mode === 'icon') return lgRenderIcon();
-  const tile = $('#lg-tile'); tile.classList.remove('glyph'); tile.querySelector('svg')?.remove();
-  const cv = $('#lg-canvas'), has = !!LG.img;
-  cv.hidden = !has; $('#lg-ph').hidden = has; $('#lg-size').disabled = !has;
+  const cv = $('#lg-canvas'), has = !!LG.img, old = has ? '' : lgOldSrc(), tile = $('#lg-tile');
+  tile.querySelector('img')?.remove();
+  cv.hidden = !has; $('#lg-ph').hidden = has || !!old; $('#lg-size').disabled = !has;
+  if (old) tile.insertAdjacentHTML('beforeend', `<img src="${esc(old)}" alt="">`);
   if (has) {
     const g = cv.getContext('2d'), S2 = 256, k = +$('#lg-size').value / 100, [sx, sy, sw, sh] = LG.box;
     const f = Math.min(S2 * k / sw, S2 * k / sh), w = sw * f, h = sh * f;
     g.fillStyle = '#fff'; g.fillRect(0, 0, S2, S2);
     g.imageSmoothingQuality = 'high'; g.drawImage(LG.img, sx, sy, sw, sh, (S2 - w) / 2, (S2 - h) / 2, w, h);
   }
+  $('#lg-clear').hidden = !(has || old);
+  const cat = S.cat || 'Eating out', c = catColor(cat);
+  let badge = '';
+  if (has) { let u = null; try { u = badgeOf(cv); } catch (_) {} badge = `<img class="lbadge ok" src="${u || cv.toDataURL()}" alt="">`; }
+  else if (old) { const done = BADGES.get(old); if (LG.ub && LG.ub.badge && !LG.ub.logo) BADGE_OPTS.set(old, LG.ub.badge); badge = done ? `<img class="lbadge ok" src="${done}" alt="">` : `<img class="lbadge" src="${esc(old)}" alt="">`; }
+  const mark = `<span class="mark${badge ? ' has-badge' : ''}" style="background:color-mix(in srgb,${c} 16%,transparent);color:${c}" aria-hidden="true">${glyphSVG(LG.glyph || CAT_GLYPH[cat] || 'star')}${badge}</span>`;
   const name = $('#lg-name').value.trim() || LG.merchant;
-  const src = has ? cv.toDataURL('image/png') : (LG.ub ? 'ulogos/' + LG.ub.id + '.png' : '');
-  const fake = { merchant: LG.merchant, category: S.cat || 'Eating out' };
-  const mark = src ? `<span class="mark" style="background:#fff" aria-hidden="true"><img src="${src}" alt=""></span>` : markHTML(fake);
   const last = S.editing && S.editing.merchant === LG.merchant ? S.editing : null;
   $('#lg-row').innerHTML = `${mark}<span><b>${esc(name)}</b><small>${esc(last ? (last.category + ' · ' + shortDay(last.date)) : 'Preview')}</small></span>${last ? `<span class="amt">${yen(last.amount)}</span>` : ''}`;
-  const n = lgCount();
-  $('#lg-hint').innerHTML = `Matches <b>${n}</b> expense${n === 1 ? '' : 's'} now, and new ones whose merchant contains any of these names. Add Japanese and English names, separated by commas.`;
-  $('#lg-save').disabled = !(has || (LG.ub && !LG.ub.icon));
-}
-function lgRenderIcon() {
-  const k = LG.glyph, c = LG.gcolor, tile = $('#lg-tile');
+  document.querySelectorAll('#lg-grid [data-glyph]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.glyph === LG.glyph)));
   $('#lg-sheet').style.setProperty('--gc', c);
-  $('#lg-canvas').hidden = true; $('#lg-ph').hidden = !!k;
-  tile.classList.toggle('glyph', !!k); tile.querySelector('svg')?.remove();
-  if (k) tile.insertAdjacentHTML('beforeend', glyphSVG(k));
-  document.querySelectorAll('#lg-grid [data-glyph]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.glyph === k)));
-  document.querySelectorAll('#lg-sw [data-gc]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.gc === c)));
-  const name = $('#lg-name').value.trim() || LG.merchant;
-  const mark = k ? `<span class="mark" style="background:color-mix(in srgb,${c} 16%,transparent);color:${c}" aria-hidden="true">${glyphSVG(k)}</span>` : markHTML({ merchant: LG.merchant, category: S.cat || 'Eating out' });
-  const last = S.editing && S.editing.merchant === LG.merchant ? S.editing : null;
-  $('#lg-row').innerHTML = `${mark}<span><b>${esc(name)}</b><small>${esc(last ? (last.category + ' · ' + shortDay(last.date)) : 'Preview')}</small></span>${last ? `<span class="amt">${yen(last.amount)}</span>` : ''}`;
-  $('#lg-ph').textContent = 'Pick an icon below';
   const n = lgCount();
   $('#lg-hint').innerHTML = `Matches <b>${n}</b> expense${n === 1 ? '' : 's'} now, and new ones whose merchant contains any of these names. Add Japanese and English names, separated by commas.`;
-  $('#lg-save').disabled = !k;
 }
 function openLogoSheet() {
   const m = $('#f-merchant').value.trim(); if (!m) return;
-  const u = ubrandOf(m), b = builtinOf(m);
-  LG.img = null; LG.ub = u; LG.merchant = m;
+  const u = ubrandOf(m);
+  LG.img = null; LG.ub = u; LG.merchant = m; LG.cleared = false;
   // "Tokyo Waterworks (東京都水道局)" → name "Tokyo Waterworks"; a branch in brackets is left out
-  $('#lg-name').value = u ? u.name : (b ? b.name : (m.replace(/\s*[(（【].*$/, '').trim() || m));
-  $('#lg-match').value = u ? u.match.filter(t => t !== u.name).join(', ') : '';
+  $('#lg-name').value = u ? u.name : (m.replace(/\s*[(（【].*$/, '').trim() || m);
+  $('#lg-match').value = u ? (u.match || []).filter(t => t !== u.name).join(', ') : '';
   $('#lg-size').value = 80; $('#lg-file').value = '';
-  $('#lg-ph').textContent = 'Tap to choose an image';
-  LG.glyph = u && u.icon || null;
-  LG.gcolor = (u && u.color) || (GLYPH_COLORS.includes(catColor(S.cat)) ? catColor(S.cat) : '#5B4FF5');
-  $('#lg-title').textContent = u ? 'Change logo or icon' : 'Logo or icon';
-  $('#lg-del').hidden = !u; $('#lg-del').classList.remove('armed'); $('#lg-del').textContent = 'Remove logo'; LG.delArmed = false;
+  $('#lg-ph').textContent = 'Tap to choose a logo';
+  LG.glyph = (u && u.icon) || null;
+  $('#lg-title').textContent = u ? u.name : 'New brand';
+  // Reset: a built-in brand goes back to its defaults; a brand added in the app is removed
+  $('#lg-del').hidden = !(u && (u.edited || !u.seed)); $('#lg-del').classList.remove('armed'); $('#lg-del').textContent = u && u.seed ? 'Reset to default' : 'Remove brand'; LG.delArmed = false;
   $('#lg-err').hidden = true;
-  lgMode(u && u.icon ? 'icon' : 'image');
+  lgIconGrid(); lgRender();
   openScrim('#lg-scrim');
 }
 function closeLogoSheet() { closeScrim('#lg-scrim'); LG.img = null; }
 // Trim white or transparent margins so every logo is centred and sized the same way, then draw it square on white.
 function lgLoad(file) {
-  if (LG.mode === 'icon') lgMode('image');
   if (!file || !/^image\//.test(file.type)) { lgErr('Choose an image file (PNG, JPEG, WebP or SVG).'); return; }
   if (file.size > 8 * 1024 * 1024) { lgErr('That image is over 8 MB. Choose a smaller one.'); return; }
   const url = URL.createObjectURL(file), im = new Image();
@@ -2930,7 +2749,7 @@ function lgErr(t) { const e = $('#lg-err'); e.textContent = t; e.hidden = false;
 async function lgPost(body) {
   const r = await fetch('api/brands', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Kakeibo': '1' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || 'Could not save the logo. Try again.');
+  if (!r.ok) throw new Error(j.error || 'Could not save the brand. Try again.');
   return j;
 }
 async function saveLogo() {
@@ -2939,28 +2758,22 @@ async function saveLogo() {
   const match = lgMatches(name, $('#lg-match').value);
   const btn = $('#lg-save'); btn.disabled = true; btn.textContent = 'Saving…';
   try {
-    if (LG.mode === 'icon') {
-      const j = await lgPost({ name, match, icon: LG.glyph, color: LG.gcolor, replace: LG.ub && LG.ub.id });
-      setUBrands(j.brands); const n = lgCount();
-      closeLogoSheet(); syncLogoBtn(); render();
-      toast(`Icon saved for ${name}` + (n ? ` · ${n} expense${n === 1 ? '' : 's'}` : ''));
-      btn.disabled = false; btn.textContent = 'Save'; return;
-    }
-    let png = LG.img ? $('#lg-canvas').toDataURL('image/png') : null;
-    if (!png && LG.ub && !LG.ub.icon) { const r = await fetch('ulogos/' + LG.ub.id + '.png'); const bl = await r.blob(); png = await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(bl); }); }
-    const j = await lgPost({ name, match, png, replace: LG.ub && LG.ub.id });
+    const png = LG.img ? $('#lg-canvas').toDataURL('image/png') : null;
+    const j = await lgPost({ name, match, icon: LG.glyph, png, keepImage: !png && !LG.cleared, replace: LG.ub && LG.ub.id });
     setUBrands(j.brands);
     const n = lgCount();
     closeLogoSheet(); syncLogoBtn(); render();
-    toast(`Logo saved for ${name}` + (n ? ` · ${n} expense${n === 1 ? '' : 's'}` : ''));
+    toast(`Saved ${name}` + (n ? ` · ${n} expense${n === 1 ? '' : 's'}` : ''));
   } catch (err) { lgErr(err.message); }
   btn.disabled = false; btn.textContent = 'Save';
 }
 async function removeLogo() {
   const d = $('#lg-del');
-  if (!LG.delArmed) { LG.delArmed = true; d.classList.add('armed'); d.textContent = 'Tap again to remove'; return; }
-  try { const j = await lgPost({ remove: LG.ub.id }); setUBrands(j.brands); closeLogoSheet(); syncLogoBtn(); render(); toast('Logo removed'); }
-  catch (err) { lgErr(err.message); }
+  if (!LG.delArmed) { LG.delArmed = true; d.classList.add('armed'); d.textContent = 'Tap again to confirm'; return; }
+  try {
+    const j = await lgPost({ remove: LG.ub.id, reset: !!LG.ub.seed });
+    setUBrands(j.brands); closeLogoSheet(); syncLogoBtn(); render(); toast(LG.ub && LG.ub.seed ? 'Back to the default' : 'Brand removed');
+  } catch (err) { lgErr(err.message); }
 }
 function writeError(err) {
   const c = err && err.code;
@@ -3248,10 +3061,9 @@ function bind() {
   $('#f-kind').addEventListener('click', syncLogoBtn);
   $('#f-logo').addEventListener('click', openLogoSheet);
   $('#f-logo-l').addEventListener('click', openLogoSheet);
-  $('#lg-tile').addEventListener('click', () => { if (LG.mode !== 'icon') $('#lg-file').click(); });
-  $('#lg-mode').addEventListener('click', ev => { const b = ev.target.closest('[data-mode]'); if (b) lgMode(b.dataset.mode); });
-  $('#lg-grid').addEventListener('click', ev => { const b = ev.target.closest('[data-glyph]'); if (b) { LG.glyph = b.dataset.glyph; lgRenderIcon(); } });
-  $('#lg-sw').addEventListener('click', ev => { const b = ev.target.closest('[data-gc]'); if (b) { LG.gcolor = b.dataset.gc; lgRenderIcon(); } });
+  $('#lg-tile').addEventListener('click', () => $('#lg-file').click());
+  $('#lg-clear').addEventListener('click', () => { LG.img = null; LG.cleared = true; $('#lg-file').value = ''; lgRender(); });
+  $('#lg-grid').addEventListener('click', ev => { const b = ev.target.closest('[data-glyph]'); if (b) { LG.glyph = LG.glyph === b.dataset.glyph ? null : b.dataset.glyph; lgRender(); } });
   $('#lg-pick').addEventListener('click', () => $('#lg-file').click());
   $('#lg-file').addEventListener('change', ev => lgLoad(ev.target.files[0]));
   $('#lg-size').addEventListener('input', lgRender);

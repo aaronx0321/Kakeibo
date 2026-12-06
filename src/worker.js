@@ -31,6 +31,8 @@ export class Store extends DurableObject {
   // Logos uploaded in the app: [{id, name, match:[names], at}]. The images themselves live in KV as ulogo:<id>.
   async brands() { return (await this.ctx.storage.get('brands')) || []; }
   async setBrands(list) { await this.ctx.storage.put('brands', list); return list; }
+  async seedV() { return (await this.ctx.storage.get('brandsSeedV')) || 0; }
+  async setSeedV(v) { await this.ctx.storage.put('brandsSeedV', v); }
 }
 const store = env => env.STORE.get(env.STORE.idFromName('main'));
 
@@ -194,51 +196,80 @@ async function handleLogos(req, env, url) {
   return json(200, { added, missed, why });
 }
 
-// Uploaded logos. The app crops each one square on white and sends a PNG with the brand name and the names
-// it should match (Japanese and English). The list lives in the Durable Object so it is never stale; images in KV.
+// The brand list: every merchant brand the app knows, with the icon it wears, its logo and how the logo badge is cut.
+// Entry: {id, name, match:[names], re?, icon?, logo?: KV image id (ulogos/<id>.png), file?: built-in image (logos/<file>.png),
+//         badge?: {crop, bgc, raw, url}, seed?: built-in slug, edited?, si?, q?, lc?, at}
+// Built-in brands live in public/brands.json and seed this list whenever its version goes up; entries edited in the app
+// (edited: true) are left alone, so the app is the one place a logo or icon is changed. Lives in the Durable Object.
 const LOGO_MAX = 200 * 1024;
 const cleanName = t => String(t || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40);
+const ICON = /^[a-z0-9-]{1,24}$/;
+async function seedsOf(env, url) {
+  try { const r = await env.ASSETS.fetch(new Request(url.origin + '/brands.json')); if (r.ok) return await r.json(); } catch (_) {}
+  return null;
+}
+const seedEntry = sd => ({ id: 'seed-' + sd.seed, seed: sd.seed, match: [], name: sd.name, re: sd.re, icon: sd.icon, file: sd.file, badge: sd.badge, si: sd.si, q: sd.q, lc: sd.lc });
+async function brandList(env, url) {
+  const st = store(env);
+  let list = await st.brands();
+  const have = await st.seedV();
+  const seeds = await seedsOf(env, url);
+  if (!seeds || !(seeds.version > have)) return list;
+  // Older uploads kept their image under the entry id; give them the logo field
+  list = list.map(b => (b.logo === undefined && !b.icon && !b.seed ? { ...b, logo: b.id } : b));
+  for (const sd of seeds.brands || []) {
+    const i = list.findIndex(b => b.seed === sd.seed);
+    if (i < 0) list.push(seedEntry(sd));
+    else if (!list[i].edited) list[i] = { ...list[i], ...seedEntry(sd), id: list[i].id };
+  }
+  await st.setBrands(list); await st.setSeedV(seeds.version);
+  return list;
+}
 async function handleBrands(req, env, url) {
   const st = store(env);
-  if (req.method === 'GET') return json(200, { brands: await st.brands() });
+  if (req.method === 'GET') return json(200, { brands: await brandList(env, url) });
   if (req.method !== 'POST') return json(405, { error: 'GET or POST only' });
   const origin = req.headers.get('Origin');
   if (req.headers.get('X-Kakeibo') !== '1' || (origin && origin !== url.origin)) return json(403, { error: 'forbidden' });
   const body = await req.json().catch(() => null);
   if (!body) return json(400, { error: 'bad request' });
-  let list = await st.brands();
+  let list = await brandList(env, url);
   if (body.remove) {
     const gone = list.find(b => b.id === body.remove);
-    if (gone) { list = list.filter(b => b !== gone); await st.setBrands(list); await env.KV.delete('ulogo:' + gone.id); }
+    if (gone) {
+      // A built-in brand is reset to its defaults rather than removed
+      const sd = gone.seed && ((await seedsOf(env, url)) || {}).brands?.find(x => x.seed === gone.seed);
+      list = list.map(b => (b === gone ? (sd ? seedEntry(sd) : null) : b)).filter(Boolean);
+      await st.setBrands(list); if (gone.logo) await env.KV.delete('ulogo:' + gone.logo);
+    }
     return json(200, { brands: list });
   }
   const name = cleanName(body.name);
   const match = [...new Set([name, ...(Array.isArray(body.match) ? body.match : [])].map(cleanName).filter(t => t.length >= 2))].slice(0, 12);
   if (!name || !match.length) return json(400, { error: 'Give the brand a name.' });
-  // An icon from the app's own set, in place of an image
-  if (body.icon != null) {
-    if (!/^[a-z0-9-]{1,24}$/.test(String(body.icon)) || !COLOR.test(String(body.color || ''))) return json(400, { error: 'Pick an icon and a colour.' });
-    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'brand';
-    const id = slug + '-' + Date.now().toString(36);
-    const old = list.filter(b => b.id === body.replace || b.name.toLowerCase() === name.toLowerCase());
-    for (const o of old) if (!o.icon) await env.KV.delete('ulogo:' + o.id);
-    list = [{ id, name, match, icon: body.icon, color: body.color, at: new Date().toISOString() }, ...list.filter(b => !old.includes(b))].slice(0, 300);
-    await st.setBrands(list);
-    return json(200, { brands: list, id });
-  }
-  const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.png || ''));
-  if (!m) return json(400, { error: 'The logo must be a PNG.' });
-  const bin = Uint8Array.from(atob(m[1]), c => c.charCodeAt(0));
-  if (bin.length > LOGO_MAX || bin[0] !== 0x89 || bin[1] !== 0x50 || bin[2] !== 0x4e || bin[3] !== 0x47) return json(400, { error: 'That image is too large or not a PNG.' });
+  if (body.icon != null && body.icon !== '' && !ICON.test(String(body.icon))) return json(400, { error: 'Pick an icon from the list.' });
+  const old = list.find(b => b.id === body.replace) || list.find(b => b.name && b.name.toLowerCase() === name.toLowerCase());
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'brand';
-  const id = slug + '-' + Date.now().toString(36);
-  await env.KV.put('ulogo:' + id, bin.buffer, { metadata: { type: 'image/png' } });
-  // Same brand uploaded again (by id, or by the same name): replace it.
-  const old = list.filter(b => b.id === body.replace || b.name.toLowerCase() === name.toLowerCase());
-  for (const o of old) await env.KV.delete('ulogo:' + o.id);
-  list = [{ id, name, match, at: new Date().toISOString() }, ...list.filter(b => !old.includes(b))].slice(0, 300);
+  // The logo image: a new PNG replaces the old one; keepImage keeps what there is (an upload or the built-in file); otherwise none
+  let logo = null, file = null;
+  if (body.png) {
+    const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(body.png));
+    if (!m) return json(400, { error: 'The logo must be a PNG.' });
+    const bin = Uint8Array.from(atob(m[1]), c => c.charCodeAt(0));
+    if (bin.length > LOGO_MAX || bin[0] !== 0x89 || bin[1] !== 0x50 || bin[2] !== 0x4e || bin[3] !== 0x47) return json(400, { error: 'That image is too large or not a PNG.' });
+    logo = slug + '-' + Date.now().toString(36);
+    await env.KV.put('ulogo:' + logo, bin.buffer, { metadata: { type: 'image/png' } });
+    if (old && old.logo) await env.KV.delete('ulogo:' + old.logo);
+  } else if (body.keepImage && old) { logo = old.logo || null; file = old.file || null; }
+  else if (old && old.logo) await env.KV.delete('ulogo:' + old.logo);
+  const entry = {
+    ...(old || {}), id: old ? old.id : slug + '-' + Date.now().toString(36), name, match,
+    icon: body.icon || null, logo, file, badge: body.png ? null : (file ? old && old.badge : null), edited: true, at: new Date().toISOString(),
+  };
+  delete entry.color;
+  list = [entry, ...list.filter(b => b !== old)].slice(0, 400);
   await st.setBrands(list);
-  return json(200, { brands: list, id });
+  return json(200, { brands: list, id: entry.id });
 }
 
 export default {
