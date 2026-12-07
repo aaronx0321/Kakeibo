@@ -3,16 +3,20 @@
 //   GET  /api/ping  -> {app:'kakeibo', where:'cloud'}
 //   GET  /data.js   -> the stored data file
 //   POST /api/save  -> replace the data file (previous copy kept as a backup for 90 days)
-// Secrets: PASSCODE, LOG_KEY.
+// Secrets: PASSCODE, LOG_KEY, DEMO_PASSCODE (optional).
 // Storage: one Durable Object holds the data file (strongly consistent, so saves never read a stale copy).
 // Every save is also mirrored to KV ('data' + 'backup:<time>' for 90 days) as a backup.
+// Demo login: a second passcode (secret DEMO_PASSCODE, 'kakeibo-demo' until one is set) opens sample data kept in its
+// own Durable Object ('demo'). A demo session never reaches the real data, the KV backups or Claude's logging key.
 import { DurableObject } from 'cloudflare:workers';
+import { demoText } from './demo.js';
 
 export class Store extends DurableObject {
-  async read() {
+  async read(fromKv = true) {
     let text = await this.ctx.storage.get('text');
     let ver = (await this.ctx.storage.get('ver')) || 0;
     if (text === undefined) {
+      if (!fromKv) return { text: null, ver: 0 };
       // First run: start from the copy in KV
       text = await this.env.KV.get('data');
       if (text === null) return { text: null, ver: 0 };
@@ -21,8 +25,8 @@ export class Store extends DurableObject {
     }
     return { text, ver };
   }
-  async write(text, ifVer) {
-    const cur = await this.read();
+  async write(text, ifVer, fromKv = true) {
+    const cur = await this.read(fromKv);
     if (ifVer != null && ifVer !== '' && Number(ifVer) !== cur.ver) return { ok: false, ver: cur.ver };
     const ver = cur.ver + 1;
     await this.ctx.storage.put({ text, ver });
@@ -33,8 +37,23 @@ export class Store extends DurableObject {
   async setBrands(list) { await this.ctx.storage.put('brands', list); return list; }
   async seedV() { return (await this.ctx.storage.get('brandsSeedV')) || 0; }
   async setSeedV(v) { await this.ctx.storage.put('brandsSeedV', v); }
+  // Demo only: start the day from fresh sample data (visitors' edits last until the next day, Japan time)
+  async demoDay() { return (await this.ctx.storage.get('demoDay')) || ''; }
+  async resetDemo(text, day) {
+    const ver = ((await this.ctx.storage.get('ver')) || 0) + 1;
+    await this.ctx.storage.put({ text, ver, demoDay: day, demo: true });
+  }
 }
-const store = env => env.STORE.get(env.STORE.idFromName('main'));
+// mode: 'real' | 'demo'. The demo store is a different Durable Object, so nothing in it can touch the real one.
+const store = (env, mode = 'real') => env.STORE.get(env.STORE.idFromName(mode === 'demo' ? 'demo' : 'main'));
+const jstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+async function demoStore(env) {
+  const st = store(env, 'demo'), day = jstDay();
+  if ((await st.demoDay()) !== day) await st.resetDemo(demoText(), day);
+  return st;
+}
+const DEMO_DEFAULT = 'kakeibo-demo';
+const demoPass = env => env.DEMO_PASSCODE || DEMO_DEFAULT;
 
 const COOKIE = 'kk_session';
 const DATA_KEY = 'data';
@@ -56,17 +75,22 @@ function same(a, b) {
 }
 // Session token = HMAC of the passcode itself, so changing the passcode signs every device out.
 const sessionToken = env => hmac(env.PASSCODE, 'kakeibo-session-v1');
+const demoToken = env => hmac('demo:' + demoPass(env) + ':' + env.PASSCODE, 'kakeibo-demo-session-v1');
 
 function getCookie(req, name) {
   const m = (req.headers.get('Cookie') || '').match(new RegExp('(?:^|;\\s*)' + name + '=([^;]+)'));
   return m ? m[1] : null;
 }
+// Returns 'real', 'demo' or null.
 async function signedIn(req, env) {
   // Claude's logging key: lets Claude read /data.js and POST /api/save without the passcode.
   const auth = req.headers.get('Authorization') || '';
-  if (env.LOG_KEY && auth.startsWith('Bearer ') && same(await hmac('cmp', auth.slice(7)), await hmac('cmp', env.LOG_KEY))) return true;
+  if (env.LOG_KEY && auth.startsWith('Bearer ') && same(await hmac('cmp', auth.slice(7)), await hmac('cmp', env.LOG_KEY))) return 'real';
   const c = getCookie(req, COOKIE);
-  return !!c && same(c, await sessionToken(env));
+  if (!c) return null;
+  if (same(c, await sessionToken(env))) return 'real';
+  if (same(c, await demoToken(env))) return 'demo';
+  return null;
 }
 
 const json = (code, obj) => new Response(JSON.stringify(obj), { status: code, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
@@ -118,7 +142,8 @@ async function handleLogin(req, env) {
   const form = await req.formData().catch(() => null);
   const given = String(form?.get('passcode') || '');
   const ok = env.PASSCODE && same(await hmac('cmp', given), await hmac('cmp', env.PASSCODE));
-  if (!ok) {
+  const demo = !ok && env.PASSCODE && same(await hmac('cmp', given), await hmac('cmp', demoPass(env)));
+  if (!ok && !demo) {
     await env.KV.put(rlKey, String(tries + 1), { expirationTtl: 900 });
     return loginPage("That passcode isn't right.");
   }
@@ -126,7 +151,7 @@ async function handleLogin(req, env) {
     status: 303,
     headers: {
       Location: '/',
-      'Set-Cookie': `${COOKIE}=${await sessionToken(env)}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`,
+      'Set-Cookie': `${COOKIE}=${demo ? await demoToken(env) : await sessionToken(env)}; Path=/; Max-Age=${demo ? 86400 : 31536000}; HttpOnly; Secure; SameSite=Lax`,
       'Cache-Control': 'no-store',
     },
   });
@@ -173,7 +198,7 @@ async function wikidataLogo(q) {
     return { why };
   } catch (e) { return { why: 'error ' + e.message }; }
 }
-async function handleLogos(req, env, url) {
+async function handleLogos(req, env, url, mode) {
   if (req.method !== 'POST') return json(405, { error: 'POST only' });
   const origin = req.headers.get('Origin');
   if (req.headers.get('X-Kakeibo') !== '1' || (origin && origin !== url.origin)) return json(403, { error: 'forbidden' });
@@ -183,7 +208,7 @@ async function handleLogos(req, env, url) {
   for (const b of list) {
     if (!b || !SLUG.test(b.slug || '') || !COLOR.test(b.lc || '#000000') || (b.si && !SI.test(b.si)) || (b.q && !/^[\x20-\x7e]{2,60}$/.test(b.q))) continue;
     if ((await env.KV.get('logo:' + b.slug)) || (await env.KV.get('logoimg:' + b.slug, 'arrayBuffer'))) { added.push(b.slug); continue; }
-    if (await env.KV.get('logomiss:' + b.slug)) { missed.push(b.slug); continue; }
+    if (mode === 'demo' || (await env.KV.get('logomiss:' + b.slug))) { missed.push(b.slug); continue; }
     const bw = b.q ? await wikidataLogo(b.q) : null;
     if (bw && bw.why) why[b.slug] = bw.why;
     if (bw && bw.buf) { await env.KV.put('logoimg:' + b.slug, bw.buf, { metadata: { type: bw.type } }); added.push(b.slug); continue; }
@@ -209,8 +234,8 @@ async function seedsOf(env, url) {
   return null;
 }
 const seedEntry = sd => ({ id: 'seed-' + sd.seed, seed: sd.seed, match: [], name: sd.name, re: sd.re, icon: sd.icon, file: sd.file, badge: sd.badge, si: sd.si, q: sd.q, lc: sd.lc });
-async function brandList(env, url) {
-  const st = store(env);
+async function brandList(env, url, mode) {
+  const st = store(env, mode);
   let list = await st.brands();
   const have = await st.seedV();
   const seeds = await seedsOf(env, url);
@@ -225,22 +250,22 @@ async function brandList(env, url) {
   await st.setBrands(list); await st.setSeedV(seeds.version);
   return list;
 }
-async function handleBrands(req, env, url) {
-  const st = store(env);
-  if (req.method === 'GET') return json(200, { brands: await brandList(env, url) });
+async function handleBrands(req, env, url, mode) {
+  const st = store(env, mode);
+  if (req.method === 'GET') return json(200, { brands: await brandList(env, url, mode) });
   if (req.method !== 'POST') return json(405, { error: 'GET or POST only' });
   const origin = req.headers.get('Origin');
   if (req.headers.get('X-Kakeibo') !== '1' || (origin && origin !== url.origin)) return json(403, { error: 'forbidden' });
   const body = await req.json().catch(() => null);
   if (!body) return json(400, { error: 'bad request' });
-  let list = await brandList(env, url);
+  let list = await brandList(env, url, mode);
   if (body.remove) {
     const gone = list.find(b => b.id === body.remove);
     if (gone) {
       // A built-in brand is reset to its defaults rather than removed
       const sd = gone.seed && ((await seedsOf(env, url)) || {}).brands?.find(x => x.seed === gone.seed);
       list = list.map(b => (b === gone ? (sd ? seedEntry(sd) : null) : b)).filter(Boolean);
-      await st.setBrands(list); if (gone.logo) await env.KV.delete('ulogo:' + gone.logo);
+      await st.setBrands(list); if (gone.logo && (mode !== 'demo' || gone.logo.startsWith('demo-'))) await env.KV.delete('ulogo:' + gone.logo);
     }
     return json(200, { brands: list });
   }
@@ -249,7 +274,8 @@ async function handleBrands(req, env, url) {
   if (!name || !match.length) return json(400, { error: 'Give the brand a name.' });
   if (body.icon != null && body.icon !== '' && !ICON.test(String(body.icon))) return json(400, { error: 'Pick an icon from the list.' });
   const old = list.find(b => b.id === body.replace) || list.find(b => b.name && b.name.toLowerCase() === name.toLowerCase());
-  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'brand';
+  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'brand';
+  const slug = mode === 'demo' ? 'demo-' + base : base.replace(/^demo-/, 'b-demo-'); // only demo uploads get demo- ids
   // The logo image: a new PNG replaces the old one; keepImage keeps what there is (an upload or the built-in file); otherwise none
   let logo = null, file = null;
   if (body.png) {
@@ -259,9 +285,9 @@ async function handleBrands(req, env, url) {
     if (bin.length > LOGO_MAX || bin[0] !== 0x89 || bin[1] !== 0x50 || bin[2] !== 0x4e || bin[3] !== 0x47) return json(400, { error: 'That image is too large or not a PNG.' });
     logo = slug + '-' + Date.now().toString(36);
     await env.KV.put('ulogo:' + logo, bin.buffer, { metadata: { type: 'image/png' } });
-    if (old && old.logo) await env.KV.delete('ulogo:' + old.logo);
+    if (old && old.logo && (mode !== 'demo' || old.logo.startsWith('demo-'))) await env.KV.delete('ulogo:' + old.logo);
   } else if (body.keepImage && old) { logo = old.logo || null; file = old.file || null; }
-  else if (old && old.logo) await env.KV.delete('ulogo:' + old.logo);
+  else if (old && old.logo && (mode !== 'demo' || old.logo.startsWith('demo-'))) await env.KV.delete('ulogo:' + old.logo);
   const entry = {
     ...(old || {}), id: old ? old.id : slug + '-' + Date.now().toString(36), name, match,
     icon: body.icon || null, logo, file, badge: body.png ? null : (file ? old && old.badge : null), edited: true, at: new Date().toISOString(),
@@ -283,15 +309,16 @@ export default {
     if (path === '/logout') return new Response(null, { status: 303, headers: { Location: '/login', 'Set-Cookie': `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` } });
 
     if (!env.PASSCODE) return new Response('Kakeibo has no passcode set yet.', { status: 503 });
-    if (!(await signedIn(req, env))) {
+    const mode = await signedIn(req, env);
+    if (!mode) {
       if (path.startsWith('/api/') || path === '/data.js') return json(401, { error: 'sign in first' });
       return Response.redirect(url.origin + '/login', 303);
     }
 
-    if (path === '/api/ping') return json(200, { ok: true, app: 'kakeibo', where: 'cloud' });
+    if (path === '/api/ping') return json(200, { ok: true, app: 'kakeibo', where: 'cloud', ...(mode === 'demo' ? { demo: true } : {}) });
 
     if (path === '/data.js') {
-      const { text, ver } = await store(env).read();
+      const { text, ver } = mode === 'demo' ? await (await demoStore(env)).read(false) : await store(env).read();
       if (text === null) return new Response('not found', { status: 404 });
       return new Response(text, { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store', 'X-Kakeibo-Version': String(ver) } });
     }
@@ -304,6 +331,13 @@ export default {
       if (!text || text.length > MAX_BYTES) return json(413, { error: 'bad size' });
       let data;
       try { data = parseDataJs(text); } catch (e) { return json(400, { error: 'rejected: ' + e.message }); }
+      // A file marked demo never goes into the real data, and the demo store only takes demo files.
+      if (!!data.demo !== (mode === 'demo')) return json(409, { error: mode === 'demo' ? 'demo session: real data refused' : 'demo data refused', reload: true });
+      if (mode === 'demo') {
+        const r = await (await demoStore(env)).write(text, req.headers.get('If-Match'), false);
+        if (!r.ok) return json(409, { error: 'changed since you read it', version: r.ver });
+        return json(200, { ok: true, expenses: data.expenses.length, version: r.ver, demo: true });
+      }
       // Optional If-Match: the version from GET /data.js. A mismatch means someone saved in between.
       const r = await store(env).write(text, req.headers.get('If-Match'));
       if (!r.ok) return json(409, { error: 'changed since you read it', version: r.ver });
@@ -322,10 +356,12 @@ export default {
       const img = await env.KV.getWithMetadata('logoimg:' + lm[1], 'arrayBuffer');
       return img.value ? new Response(img.value, { headers: { 'Content-Type': (img.metadata && img.metadata.type) || 'image/png', 'Cache-Control': 'public, max-age=86400' } }) : new Response('not found', { status: 404 });
     }
-    if (path === '/api/logos') return handleLogos(req, env, url);
-    if (path === '/api/brands') return handleBrands(req, env, url);
+    if (path === '/api/logos') return handleLogos(req, env, url, mode);
+    if (path === '/api/brands') return handleBrands(req, env, url, mode);
     const um = path.match(/^\/ulogos\/([a-z0-9-]{1,60})\.png$/);
     if (um) {
+      // A demo session only sees images uploaded in the demo
+      if (mode === 'demo' && !um[1].startsWith('demo-')) return new Response('not found', { status: 404 });
       const img = await env.KV.get('ulogo:' + um[1], 'arrayBuffer');
       // Each upload gets a new id, so the image at a given id never changes.
       return img ? new Response(img, { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=31536000, immutable' } }) : new Response('not found', { status: 404 });

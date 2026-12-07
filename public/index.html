@@ -114,6 +114,13 @@ button{cursor:pointer}
 .nav button[aria-current="page"]{background:var(--sel-bg);color:var(--sel-ink);box-shadow:var(--sel-ring);font-weight:600}
 .side-foot{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding:0 8px;font-size:12px;color:var(--ink-3)}
 .sync{display:flex;align-items:center;gap:8px}
+.demo-note{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--citrus) 8%,transparent);line-height:1.45}
+.demo-note b{color:var(--ink);font-weight:600;font-size:12.5px}
+.demo-note a{color:var(--ink);text-decoration:none;font-weight:600;margin-top:2px}
+.demo-note a:hover{text-decoration:underline}
+.demo-strip{display:none}
+@media (max-width:640px){.demo-pill{display:none}.demo-strip:not([hidden]){display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:8px 12px;border-radius:12px;font-size:12.5px;color:var(--ink-2);border:1px solid var(--line);background:color-mix(in srgb,var(--citrus) 10%,transparent)}.demo-strip b{color:var(--ink);font-weight:600}.demo-strip a{margin-left:auto;color:var(--ink);font-weight:600;text-decoration:none}}
+.demo-pill{flex:none;font-size:11.5px;font-weight:600;line-height:1;padding:5px 8px;border-radius:999px;color:var(--citrus);background:color-mix(in srgb,var(--citrus) 14%,transparent);border:1px solid color-mix(in srgb,var(--citrus) 30%,transparent)}
 .sync i{width:7px;height:7px;border-radius:50%;background:var(--ink-3);display:inline-block}
 .sync[data-s="live"] i{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent)}
 .sync[data-s="waiting"] i{background:var(--warn)}
@@ -1012,6 +1019,7 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
       <button data-view="budgets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6" stroke-linecap="round"/></svg><span>Budgets</span></button>
     </nav>
     <div class="side-foot">
+      <div class="demo-note" id="demo-note" hidden><b>Demo</b><span>Sample data, made up for showing the app. Changes reset each day.</span><a href="/logout">Sign out</a></div>
       <div class="sync" id="sync" data-s="live"><i></i><span id="sync-t">On this Mac</span></div>
       <span id="store-info">JPY · Japan time</span>
       <span class="keys"><kbd>N</kbd> add <kbd>/</kbd> search <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> views</span>
@@ -1019,10 +1027,12 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
   </aside>
 
   <main class="main">
+    <div class="demo-strip" id="demo-strip" hidden><b>Demo</b> Sample data for showing the app <a href="/logout">Sign out</a></div>
     <header class="top">
       <div class="title-wrap">
         <div class="title-row">
           <h1 id="title">Spending</h1>
+          <span class="demo-pill" id="demo-pill" hidden title="Sample data for showing the app">Demo</span>
           <div class="stepper" id="stepper">
             <button id="m-prev" aria-label="Previous month"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
             <span id="m-label" class="num" hidden>—</span>
@@ -1282,7 +1292,9 @@ document.addEventListener('error', ev => {
   if (im.dataset.try !== 'svg') { im.dataset.try = 'svg'; im.classList.add('fetched'); im.src = 'logos/' + im.dataset.logo + '.svg'; return; }
   LOGO_MISSING.add(im.dataset.logo); im.remove();
 }, true);
-const LOGO_TRIED_KEY = 'kakeibo.logoTried';
+// Demo login (sample data): its browser storage is kept apart from the real data's, so nothing crosses over.
+const DEMO = !!(window.KAKEIBO_DATA && window.KAKEIBO_DATA.demo), KS = DEMO ? '.demo' : '';
+const LOGO_TRIED_KEY = 'kakeibo.logoTried' + KS;
 // Refresh: any brand we recognise but have no logo for (new expenses included) is asked of the server once a day.
 async function syncLogos() {
   if (!SRV.on || !SRV.cloud) return;
@@ -1303,7 +1315,7 @@ const isTrain = e => e.category === 'Transport' && /駅|→|suica|train|jr|metro
 /* The brand list (kept on the server, edited in the app). Built-in brands are seed entries from brands.json; every entry
    can carry an icon, a logo image and badge settings. A merchant matches a brand when its name contains one of the brand's
    names (ignoring case, spaces and punctuation; the longest name wins), or else the brand's pattern. Cached on the device. */
-const UB_KEY = 'kakeibo.brands';
+const UB_KEY = 'kakeibo.brands' + KS;
 let UBRANDS = []; try { UBRANDS = JSON.parse(localStorage.getItem(UB_KEY)) || []; } catch (_) {}
 const normName = t => String(t || '').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
 const RE_CACHE = new Map(), reOf = src => { if (!RE_CACHE.has(src)) { let r = null; try { r = new RegExp(src, 'i'); } catch (_) {} RE_CACHE.set(src, r); } return RE_CACHE.get(src); };
@@ -1386,7 +1398,7 @@ const S = {
    data.js (window.KAKEIBO_DATA) is the base file Claude appends to.
    Changes made in this browser live in localStorage and are layered on top:
    edits/additions by id, deletions as a list of ids, and the budget. */
-const LS_KEY = 'kakeibo.local.v1';
+const LS_KEY = 'kakeibo.local.v1' + KS;
 const DEFAULT_BUDGET = { monthly: 0, categories: {} };
 function baseData() { const d = window.KAKEIBO_DATA || {}; return { expenses: Array.isArray(d.expenses) ? d.expenses : [], budget: d.budget || null, recurring: Array.isArray(d.recurring) ? d.recurring : [], balances: d.balances && typeof d.balances === 'object' ? d.balances : {} }; }
 function loadLocal() {
@@ -1708,7 +1720,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-07.58';
+const BUILD = '2026-12-07.59';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -1724,7 +1736,10 @@ async function srvPull() {
   const r = await fetch('data.js?t=' + Date.now(), { cache: 'no-store' });
   if (!r.ok) throw new Error('read ' + r.status);
   SRV.ver = r.headers.get('X-Kakeibo-Version') || '';
-  window.KAKEIBO_DATA = parseDataText(await r.text());
+  const d = parseDataText(await r.text());
+  // Signed in as the other login in another tab: start over rather than mix the two
+  if (!!d.demo !== DEMO) { SRV.on = false; location.reload(); throw new Error('switched login'); }
+  window.KAKEIBO_DATA = d;
   rebuild(); render();
 }
 function srvQueue() { if (!SRV.on) return; clearTimeout(SRV.t); SRV.t = setTimeout(srvSave, 250); }
@@ -1845,7 +1860,7 @@ function dataJS() {
     if (e.kind === 'transfer' && e.to) o.to = e.to;
     return o;
   });
-  const body = { currency: 'JPY', timezone: 'Asia/Tokyo', budget: S.budget, expenses };
+  const body = { ...(DEMO ? { demo: true } : {}), currency: 'JPY', timezone: 'Asia/Tokyo', budget: S.budget, expenses };
   const recurring = S.rules.map(r => {
     const skip = new Set(r.skip || []);
     S.local.deleted.forEach(id => { const m = id.startsWith(r.id + '-') && id.slice(r.id.length + 1); if (m && /^\d{4}-\d{2}$/.test(m)) skip.add(m); });
@@ -3170,6 +3185,7 @@ function init() {
   S.layout = loadLayout(); S.editing_layout = false;
   try { localStorage.setItem('kakeibo.probe', '1'); if (localStorage.getItem('kakeibo.probe') !== '1') throw 0; localStorage.removeItem('kakeibo.probe'); }
   catch (_) { notice("This browser window can't keep changes (for example a Private window). Edits will be lost on refresh unless you use Save data.js."); }
+  if (DEMO) { $('#demo-note').hidden = false; $('#demo-pill').hidden = false; $('#demo-strip').hidden = false; }
   if (!window.KAKEIBO_DATA) notice('data.js was not found next to this page, so only entries saved in this browser are shown.');
   rebuild();
   S.month = ymOf(todayJST());
