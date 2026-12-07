@@ -41,9 +41,13 @@
   --card:#FCFAF5; --card-2:#F4F0E7; --card-3:#EAE5DA;
   --line:rgba(70,52,24,.10); --line-2:rgba(70,52,24,.18);
   --ink:#211E19; --ink-2:#5A5348; --ink-3:#7E7669; --grid:rgba(70,52,24,.075);
-  --pine:#1D1B3C; --pine-2:#2A2766; --pine-ink:#F7F5FF; --pine-dim:rgba(236,234,255,.66); --pine-line:rgba(236,234,255,.13); --mint:#B7B4FF;
-  --glow-1:rgba(124,108,255,.55); --glow-2:rgba(64,196,255,.35);
-  --citrus:#5B4FF5; --citrus-ink:#FFFFFF;
+  --pine:#FBF7EE; --pine-2:#FFFDF8; --pine-ink:#211E19; --pine-dim:#6E6658; --pine-line:rgba(70,52,24,.12); --mint:#B7B4FF;
+  --glow-1:rgba(255,170,120,.45); --glow-2:rgba(130,200,170,.35);
+  --wash-base:#FBF7EE; --wash-op:.6; --veil:linear-gradient(100deg,rgba(252,249,242,.80) 0%,rgba(252,249,242,.50) 55%,rgba(252,249,242,.18) 100%);
+  --spark:#3A342B; --spark-fill:rgba(58,52,43,.14); --spark-pace:rgba(70,52,24,.38); --pill-bg:rgba(70,52,24,.08);
+  --logo-bg:#24211C; --all-c:#5C5346;
+  --citrus:#2F2A23; --citrus-ink:#FCFAF5;
+  --sel-bg:rgba(70,52,24,.085); --sel-ink:#211E19; --sel-ring:inset 0 0 0 1px rgba(70,52,24,.08);
   --primary:#24211C; --primary-ink:#FCFAF5; --primary-shadow:rgba(60,42,14,.38);
   --danger:#D6343A; --ok:#0F8F4A; --warn:#B8650A;
   --tip:#24211C; --tip-ink:#FCFAF5;
@@ -69,6 +73,12 @@
   --tip-bg:rgba(30,31,48,.78); --tip-border:rgba(255,255,255,.12); --tip-shadow:0 18px 44px -14px rgba(0,0,0,.75);
   --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px -14px rgba(0,0,0,.6);
   --sheen:rgba(255,255,255,.028); --sheen-edge:rgba(255,255,255,.04); --grain:0;
+  --pine-ink:#F7F5FF; --pine-dim:rgba(236,234,255,.66); --pine-line:rgba(236,234,255,.13);
+  --glow-1:rgba(124,108,255,.55); --glow-2:rgba(64,196,255,.35);
+  --wash-base:#16123a; --wash-op:1; --veil:linear-gradient(100deg,rgba(12,10,34,.62) 0%,rgba(12,10,34,.35) 55%,rgba(12,10,34,.15) 100%);
+  --spark:#B7B4FF; --spark-fill:rgba(183,180,255,.35); --spark-pace:rgba(232,232,255,.38); --pill-bg:rgba(232,232,255,.12);
+  --logo-bg:#1B1C44; --all-c:#8B80FF;
+  --sel-bg:var(--citrus); --sel-ink:var(--citrus-ink); --sel-ring:none;
   --danger:#E5484D; --ok:#12A150; --warn:#D97706;
   color-scheme:dark;
 }
@@ -95,13 +105,13 @@ button{cursor:pointer}
 .app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh;max-width:1480px;margin:0 auto}
 .side{position:sticky;top:0;height:100vh;height:100dvh;padding:calc(28px + env(safe-area-inset-top,0px)) 18px calc(24px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));box-sizing:border-box;display:flex;flex-direction:column;gap:28px}
 .brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:-.01em;padding:0 8px}
-.logo{width:30px;height:30px;border-radius:9px;background:var(--pine);display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--pine-line)}
+.logo{width:30px;height:30px;border-radius:9px;background:var(--logo-bg);display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--pine-line)}
 .logo svg{width:18px;height:18px}
 .nav{display:flex;flex-direction:column;gap:4px}
 .nav button{display:flex;align-items:center;gap:12px;border:0;background:transparent;padding:10px 12px;border-radius:12px;font-weight:500;color:var(--ink-2);text-align:left;transition:background .15s,color .15s}
 .nav button svg{width:18px;height:18px;flex:none}
 .nav button:hover{background:color-mix(in srgb,var(--card) 60%,transparent);color:var(--ink)}
-.nav button[aria-current="page"]{background:var(--citrus);color:var(--citrus-ink);font-weight:600}
+.nav button[aria-current="page"]{background:var(--sel-bg);color:var(--sel-ink);box-shadow:var(--sel-ring);font-weight:600}
 .side-foot{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding:0 8px;font-size:12px;color:var(--ink-3)}
 .sync{display:flex;align-items:center;gap:8px}
 .sync i{width:7px;height:7px;border-radius:50%;background:var(--ink-3);display:inline-block}
@@ -143,10 +153,11 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .spend::after{content:"";position:absolute;inset:auto 40% -70% -20%;height:120%;background:radial-gradient(closest-side,var(--glow-2),transparent);opacity:.45;pointer-events:none}
 .spend>*{position:relative}
 /* Apple Card style wash: one soft glow per top category, sized by its share of the month */
-.spend.washed{background:#16123a}.spend.washed::before,.spend.washed::after{display:none}
+.spend.washed{background:var(--wash-base)}.spend.washed::before,.spend.washed::after{display:none}
 .spend .wash,.spend .veil{position:absolute;inset:0;pointer-events:none}
-.spend .wash{filter:blur(30px) saturate(1.25)}
-.spend .veil{background:linear-gradient(100deg,rgba(12,10,34,.62) 0%,rgba(12,10,34,.35) 55%,rgba(12,10,34,.15) 100%)}
+.spend .wash{filter:blur(30px) saturate(1.25);opacity:var(--wash-op)}
+.spend .veil{background:var(--veil)}
+:root:not([data-theme="dark"]) .spend{box-shadow:inset 0 0 0 1px var(--pine-line),var(--shadow)}
 .avg{grid-column:span 3}
 .budget{grid-column:span 3}
 .activity{grid-column:span 12}
@@ -159,7 +170,7 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 
 .spend-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .spend-top .label{color:var(--pine-dim)}
-.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:rgba(232,232,255,.12);color:var(--pine-ink);white-space:nowrap}
+.pill{font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--pill-bg);color:var(--pine-ink);white-space:nowrap}
 .big{font-family:var(--display);font-weight:600;font-size:clamp(40px,5.2vw,60px);line-height:1.05;letter-spacing:-.02em;margin-top:6px}
 .big small{font-size:.5em;font-weight:500;color:var(--pine-dim);margin-right:2px;vertical-align:.45em}
 .spend-meta{color:var(--pine-dim);font-size:13px}
@@ -553,7 +564,7 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
   .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;gap:6px;align-items:center;padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-top:1px solid var(--line)}
   .tabbar .tb{flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px;font-size:11px;font-weight:600;color:var(--ink-3)}
   .tabbar .tb svg{width:20px;height:20px}
-  .tabbar .tb[aria-current="page"]{background:var(--citrus);color:var(--citrus-ink)}
+  .tabbar .tb[aria-current="page"]{background:var(--sel-bg);color:var(--sel-ink);box-shadow:var(--sel-ring)}
   .tabbar .add{flex:1.5;height:48px;border-radius:16px;border:0;background:var(--primary);color:var(--primary-ink);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 8px 20px -8px var(--primary-shadow)}
   .tabbar .add svg{width:18px;height:18px}
   .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
@@ -973,7 +984,7 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
 .appear-menu button{display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:9px 10px;border-radius:10px;font-size:13.5px;font-weight:500;color:var(--ink);text-align:left}
 .appear-menu button svg{width:17px;height:17px;color:var(--ink-2)}
 .appear-menu button:hover{background:var(--card-2)}
-.appear-menu button[aria-checked="true"]{background:var(--citrus);color:var(--citrus-ink)}
+.appear-menu button[aria-checked="true"]{background:var(--sel-bg);color:var(--sel-ink)}
 .appear-menu button[aria-checked="true"] svg{color:inherit}
 .appear-menu button[aria-checked="true"]::after{content:"";margin-left:auto;width:12px;height:7px;border:solid currentColor;border-width:0 0 2px 2px;transform:translateY(-2px) rotate(-45deg)}
 </style>
@@ -1949,8 +1960,8 @@ function renderOverview() {
     line = cum.map((v, i) => (i ? 'L' : 'M') + sx(i + 1).toFixed(1) + ' ' + sy(v).toFixed(1)).join(' ');
     area = line + ` L${sx(cum.length).toFixed(1)} 64 L0 64 Z`;
   }
-  const pace = B && upto ? `<path d="M0 ${sy(0)} L${sx(upto).toFixed(1)} ${sy(B * upto / D).toFixed(1)}" stroke="rgba(232,232,255,.38)" stroke-width="1.5" stroke-dasharray="4 4" fill="none" vector-effect="non-scaling-stroke"/>` : '';
-  const endDot = cum.length ? `<circle cx="${sx(cum.length).toFixed(1)}" cy="${sy(run).toFixed(1)}" r="3.5" fill="#B7B4FF"/>` : '';
+  const pace = B && upto ? `<path d="M0 ${sy(0)} L${sx(upto).toFixed(1)} ${sy(B * upto / D).toFixed(1)}" stroke="var(--spark-pace)" stroke-width="1.5" stroke-dasharray="4 4" fill="none" vector-effect="non-scaling-stroke"/>` : '';
+  const endDot = cum.length ? `<circle cx="${sx(cum.length).toFixed(1)}" cy="${sy(run).toFixed(1)}" r="3.5" fill="var(--spark)"/>` : '';
   // Background wash from the month's category mix (largest categories get the biggest glows)
   const WASH_AT = [[88, 8], [10, 95], [95, 92], [40, -10], [60, 110], [-5, 30]];
   const mix = byCat(spend).filter(c => c[1] > 0).slice(0, 6);
@@ -1962,8 +1973,8 @@ function renderOverview() {
     <div class="big num" aria-label="${esc(yen(total))}"><small>¥</small>${Math.round(total).toLocaleString('en-US')}</div>
     <div class="spend-meta num"><span>${spend.length} expense${spend.length === 1 ? '' : 's'}</span><span>${el ? `Day ${el} of ${D}` : `${D} days`}</span>${plan.fixed ? `<span>Fixed costs of ${yen(plan.fixed)} not included</span>` : ''}</div>
     <svg class="spark" viewBox="0 0 300 66" preserveAspectRatio="none" aria-hidden="true">
-      <defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#B7B4FF" stop-opacity=".35"/><stop offset="1" stop-color="#B7B4FF" stop-opacity="0"/></linearGradient></defs>
-      ${pace}${area ? `<path d="${area}" fill="url(#sg)"/>` : ''}${line ? `<path d="${line}" stroke="#B7B4FF" stroke-width="2" fill="none" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>` : ''}
+      <defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--spark-fill)"/><stop offset="1" style="stop-color:var(--spark-fill);stop-opacity:0"/></linearGradient></defs>
+      ${pace}${area ? `<path d="${area}" fill="url(#sg)"/>` : ''}${line ? `<path d="${line}" stroke="var(--spark)" stroke-width="2" fill="none" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>` : ''}
     </svg>
     <div class="spend-foot">
       <div><span>${todayTotal === null ? 'Top-ups' : 'Today'}</span><b class="num">${todayTotal === null ? yen(sum(xfer)) : yen(todayTotal)}</b></div>
@@ -2243,7 +2254,7 @@ function syncScrollLock() {
 }
 
 /* ---------- year heatmap ---------- */
-const IRIS = '#8B80FF';
+const IRIS = 'var(--all-c)';
 function renderHeat() {
   const el = $('#t-heat'); if (!el || el.hidden) return;
   const today = todayJST(), endD = today, startD = mondayOf(addDays(today, -364));
