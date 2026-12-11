@@ -136,7 +136,6 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .stepper button:disabled{opacity:.3;cursor:default}
 .stepper span{min-width:120px;text-align:center;font-weight:600;font-size:13px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:13.5px;white-space:nowrap;transition:transform .12s,background .15s}
-.btn:active{transform:scale(.98)}
 .btn svg{width:16px;height:16px}
 .btn.primary{background:var(--primary);color:var(--primary-ink);border-color:transparent;box-shadow:0 8px 20px -10px var(--primary-shadow)}
 .btn.ghost{background:transparent}
@@ -229,8 +228,8 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .chart.focusing .bar.on{opacity:1}
 .chart .col-bg{fill:transparent}
 .chart .col-bg.on{fill:var(--grid)}
-.tip{position:absolute;z-index:5;pointer-events:none;background:var(--tip-bg);color:var(--ink);border:1px solid var(--tip-border);border-radius:14px;padding:12px 14px 12px;min-width:190px;max-width:240px;font-size:12px;box-shadow:var(--tip-shadow);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);transform:translateX(-50%);animation:tip-in .14s ease-out}
-@keyframes tip-in{from{opacity:0;transform:translate(-50%,4px)}to{opacity:1;transform:translate(-50%,0)}}
+.tip{position:absolute;z-index:5;pointer-events:none;background:var(--tip-bg);color:var(--ink);border:1px solid var(--tip-border);border-radius:14px;padding:12px 14px 12px;min-width:190px;max-width:240px;font-size:12px;box-shadow:var(--tip-shadow);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);transform:translateX(-50%);animation:tip-in .22s var(--spring)}
+@keyframes tip-in{from{opacity:0;transform:translate(-50%,6px) scale(.96)}to{opacity:1;transform:translate(-50%,0)}}
 .tip::after{content:"";position:absolute;left:var(--ax,50%);bottom:-6px;width:10px;height:10px;margin-left:-5px;background:inherit;border-right:1px solid var(--tip-border);border-bottom:1px solid var(--tip-border);transform:rotate(45deg);backdrop-filter:none;-webkit-backdrop-filter:none}
 .tip .t-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;color:var(--ink-3);font-size:11.5px;font-weight:500}
 .tip .t-v{font-family:var(--display);font-size:20px;font-weight:600;letter-spacing:-.01em;margin:2px 0 8px;color:var(--ink)}
@@ -370,8 +369,8 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .savebar span{color:var(--ink-3);font-size:12.5px}
 
 /* Sheet */
-.scrim{position:fixed;inset:0;z-index:40;overscroll-behavior:contain;background:rgba(8,16,12,.38);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px}
-.sheet{width:min(480px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:20px 22px 22px;box-shadow:0 30px 80px -20px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain;animation:rise .22s cubic-bezier(.2,.8,.2,1)}
+.scrim{--p:1;position:fixed;inset:0;z-index:40;overscroll-behavior:contain;background:rgba(8,16,12,calc(.38*var(--p)));backdrop-filter:blur(calc(6px*var(--p)));-webkit-backdrop-filter:blur(calc(6px*var(--p)));display:flex;align-items:center;justify-content:center;padding:20px}
+.sheet{width:min(480px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:20px 22px 22px;box-shadow:0 30px 80px -20px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:14px;overscroll-behavior:contain}
 .pm-pick{display:flex;gap:10px;overflow-x:auto;padding:9px 4px 4px;margin:0;scroll-padding:0 4px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .pm-pick::-webkit-scrollbar{display:none}
 .pm{flex:none;width:86px;display:flex;flex-direction:column;gap:7px;border:0;background:none;padding:0;color:var(--ink-3);font:inherit;font-size:11.5px;font-weight:500;text-align:left;cursor:pointer;scroll-snap-align:start}
@@ -451,9 +450,6 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 @keyframes rise{from{transform:translateY(14px) scale(.97);opacity:0}to{transform:none;opacity:1}}
 @keyframes scrim-in{from{opacity:0}to{opacity:1}}
 @keyframes sheet-up{from{transform:translateY(100%)}to{transform:none}}
-.scrim:not([hidden]){animation:scrim-in .24s ease-out}
-.sheet{animation-duration:.34s!important;animation-timing-function:cubic-bezier(.2,.85,.25,1)!important}
-@media (max-width:640px){.scrim:not([hidden]) .sheet:not(.dragging){animation-name:sheet-up}}
 .grab{display:none;width:40px;height:5px;border-radius:5px;background:var(--line-2);margin:-8px auto 0}
 .sheet-h{display:flex;justify-content:space-between;align-items:center}
 .sheet-h h2{font-size:18px}
@@ -512,7 +508,7 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 
 /* Toast: a frosted pill like the hover tooltips that slides and fades in, then out */
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:9px;background:var(--tip-bg);color:var(--ink);border:1px solid var(--tip-border);box-shadow:var(--tip-shadow);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);padding:10px 18px 10px 14px;border-radius:999px;font-size:13px;font-weight:500;white-space:nowrap;max-width:calc(100vw - 32px);
-  opacity:0;transform:translate(-50%,14px) scale(.96);pointer-events:none;transition:opacity .22s ease,transform .32s cubic-bezier(.2,.9,.25,1.15)}
+  opacity:0;transform:translate(-50%,14px) scale(.96);pointer-events:none;transition:opacity .2s ease,transform var(--spring-t) var(--spring)}
 .toast::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:#8B80FF;box-shadow:0 0 10px #8B80FF}
 .toast.on{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto}
 .toast[hidden]{display:flex}
@@ -566,8 +562,6 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
   .sheet.cd-sheet{max-height:calc(92dvh + (100lvh - 100dvh))}
   .grab{flex:none;width:96px;height:21px;margin:-10px auto 0;background:none;cursor:grab;touch-action:none}
   .grab::before{content:"";display:block;width:40px;height:5px;margin:8px auto 0;border-radius:3px;background:color-mix(in srgb,var(--ink-3) 60%,transparent)}
-  .sheet.dragging{animation:none;transition:none}
-  .sheet.settle{transition:transform .28s cubic-bezier(.2,.8,.2,1)}
   .tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:30;gap:6px;align-items:center;padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-top:1px solid var(--line)}
   .tabbar .tb{flex:1;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px;font-size:11px;font-weight:600;color:var(--ink-3)}
   .tabbar .tb svg{width:20px;height:20px}
@@ -985,8 +979,7 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
 /* Appearance menu (System / Light / Dark) */
 .appear{position:relative}
 #theme-btn{padding:0 11px}
-.appear-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:60;min-width:188px;padding:6px;border-radius:16px;background:var(--tip-bg);border:1px solid var(--tip-border);box-shadow:var(--tip-shadow);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);display:flex;flex-direction:column;gap:2px;animation:am-in .16s cubic-bezier(.2,.8,.2,1)}
-@keyframes am-in{from{opacity:0;transform:translateY(-4px) scale(.98)}}
+.appear-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:60;min-width:188px;padding:6px;border-radius:16px;background:var(--tip-bg);border:1px solid var(--tip-border);box-shadow:var(--tip-shadow);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);display:flex;flex-direction:column;gap:2px;transform-origin:calc(100% - 20px) -8px}
 .am-h{font-size:12px;font-weight:600;color:var(--ink-3);padding:6px 10px 4px}
 .appear-menu button{display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:9px 10px;border-radius:10px;font-size:13.5px;font-weight:500;color:var(--ink);text-align:left}
 .appear-menu button svg{width:17px;height:17px;color:var(--ink-2)}
@@ -1006,6 +999,25 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
 :root:not([data-theme="dark"]) .sheet{box-shadow:0 30px 70px -28px rgba(60,42,14,.30)}
 :root:not([data-theme="dark"]) .seg button[aria-pressed="true"]{box-shadow:0 1px 2px rgba(60,42,14,.07),0 0 0 1px var(--line)}
 :root:not([data-theme="dark"]) .spend{box-shadow:inset 0 0 0 1px var(--pine-line),0 1px 2px rgba(60,42,14,.04),0 14px 34px -22px rgba(60,42,14,.20)}
+/* ---------- Motion (BUILD .60): Apple-style springs ----------
+   --spring is a CSS linear() curve sampled from a critically damped spring (damping 1, response .35s), set by JS.
+   Press feedback lands on pointer-down (fast, 80ms) and releases on the spring, so a tap always feels answered. */
+:root{--spring:cubic-bezier(.2,.8,.2,1);--spring-t:.45s}
+.bento>.tile{transform-origin:50% 50%}
+:is(.btn,.icon-btn,.tabbar .tb,.tabbar .add,.seg button,.appear-menu button,.nav button,.lg-g button,.link,.up,.pm .cc,.hd){-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:is(.btn,.icon-btn,.tabbar .tb,.tabbar .add,.seg button,.nav button,.appear-menu button,.lg-g button){transition:transform var(--spring-t) var(--spring),background-color .15s,color .15s,box-shadow .2s}
+:is(.btn,.icon-btn,.tabbar .add,.lg-g button):active:not(:disabled){transform:scale(.95);transition:transform .08s ease-out,background-color .15s,color .15s}
+:is(.tabbar .tb,.seg button,.nav button,.appear-menu button):active:not(:disabled){transform:scale(.96);transition:transform .08s ease-out,background-color .15s,color .15s}
+.pm:active .cc{transform:scale(.96);transition:transform .08s ease-out}
+.up{transition:transform var(--spring-t) var(--spring)}.up:active{transform:scale(.985);transition:transform .08s ease-out}
+.bento.editing>.tile.dragging{opacity:.4;transform:scale(.97);transition:transform .2s var(--spring),opacity .2s}
+.appear-menu{will-change:transform,opacity}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.42s;animation-timing-function:ease}
+@media (prefers-reduced-transparency:reduce){
+  .tip,.toast,.appear-menu,.tabbar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--card)!important}
+  .scrim{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(8,16,12,calc(.55*var(--p)))}
+}
+@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
 </style>
 </head>
 <body>
@@ -1688,24 +1700,96 @@ function renderPicker(id) {
   requestAnimationFrame(() => { box.scrollLeft = sel ? Math.max(0, sel.offsetLeft - box.offsetLeft - 24) : 0; });
 }
 function syncPickers() { Object.keys(PICKERS).forEach(renderPicker); }
+/* ---------- motion: Apple-style springs ----------
+   A Spring drives one value with Apple's two parameters: damping ratio (1 = no overshoot) and response (seconds).
+   Retargeting keeps the current value and velocity, so anything in flight can be grabbed, reversed or redirected
+   without a jump. Reduced motion swaps slides and scales for short cross-fades. */
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const rubber = (o, dim, c = .55) => (o * dim * c) / (dim + c * Math.abs(o));       // soft edge past a bound
+const project = (v, d = .998) => (v / 1000) * d / (1 - d);                          // where a flick would come to rest (px)
+function Spring(x, paint) { this.x = this.to = x; this.v = 0; this.paint = paint; this.raf = 0; this.done = null; }
+Spring.prototype.stop = function () { cancelAnimationFrame(this.raf); this.raf = 0; this.done = null; };
+Spring.prototype.set = function (x) { this.stop(); this.x = this.to = x; this.v = 0; this.paint(x); };
+Spring.prototype.go = function (to, o = {}) {
+  const r = RM.matches ? .2 : (o.response || .35), z = RM.matches ? 1 : (o.damping ?? 1);
+  const k = (2 * Math.PI / r) ** 2, c = 4 * Math.PI * z / r, eps = o.eps || .0005;
+  if (o.velocity != null) this.v = o.velocity;
+  cancelAnimationFrame(this.raf); this.to = to; this.done = o.done || null;
+  let t0 = performance.now();
+  const step = now => {
+    const dt = Math.min(.05, (now - t0) / 1000), n = Math.max(1, Math.ceil(dt / .004)), h = dt / n; t0 = now;
+    for (let i = 0; i < n; i++) { this.v += (-k * (this.x - this.to) - c * this.v) * h; this.x += this.v * h; }
+    const rest = Math.abs(this.x - this.to) < eps && Math.abs(this.v) < eps * 20;
+    if (rest) { this.x = this.to; this.v = 0; }
+    this.paint(this.x);
+    if (!rest) { this.raf = requestAnimationFrame(step); return; }
+    this.raf = 0; const d = this.done; this.done = null; if (d) d();
+  };
+  this.raf = requestAnimationFrame(step);
+};
+Object.defineProperty(Spring.prototype, 'moving', { get() { return !!this.raf; } });
+window.KKSpring = Spring;
+// The same spring, sampled into a CSS linear() curve, for CSS transitions and WAAPI (toasts, presses, tile moves)
+function springCurve(z = 1, r = .35) {
+  const k = (2 * Math.PI / r) ** 2, c = 4 * Math.PI * z / r, pts = []; let x = 0, v = 0, t = 0;
+  while (t < 2) { pts.push(+x.toFixed(4)); for (let i = 0; i < 4; i++) { v += (-k * (x - 1) - c * v) * (1 / 240); x += v / 240; } t += 1 / 60; if (t > .2 && Math.abs(1 - x) < .001 && Math.abs(v) < .02) break; }
+  pts.push(1);
+  return { easing: `linear(${pts.join(',')})`, ms: Math.round(t * 1000) };
+}
+const SPR = (() => {
+  const ok = window.CSS && CSS.supports('transition-timing-function', 'linear(0, 1)');
+  const c = springCurve(1, .35);
+  if (!ok) return { easing: 'cubic-bezier(.2,.8,.2,1)', ms: 420 };
+  document.documentElement.style.setProperty('--spring', c.easing);
+  document.documentElement.style.setProperty('--spring-t', c.ms + 'ms');
+  return c;
+})();
+// Where the last press happened: sheets and menus grow out of the control that opened them
+let lastPress = null;
+addEventListener('pointerdown', ev => { lastPress = { x: ev.clientX, y: ev.clientY, t: Date.now() }; }, true);
+document.addEventListener('touchstart', () => {}, { passive: true });               // lets iOS Safari show :active on press
+
 /* ---------- sheet open / close motion ----------
-   The backdrop fades, and the sheet rises in (slides up from the bottom on phones, grows in on wider screens).
-   Closing plays it in reverse before the sheet is hidden. */
-const sheetOut = () => matchMedia('(max-width:640px)').matches ? [{ transform: 'none' }, { transform: 'translateY(105%)' }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(12px) scale(.97)' }];
+   One spring per sheet runs from 0 (gone) to 1 (open). On phones it slides up from the bottom edge; on wider screens
+   it grows out of the button that opened it and shrinks back into it. The backdrop follows the same value, so a drag,
+   an open or a close can be caught and reversed at any point. */
+const phoneSheet = () => matchMedia('(max-width:640px)').matches;
+function sheetM(sc) {
+  if (sc._m) return sc._m;
+  const sh = sc.querySelector('.sheet'), m = sc._m = { sc, sh, closing: false };
+  m.s = new Spring(0, p => {
+    sc.style.setProperty('--p', clamp01(p).toFixed(4));
+    if (RM.matches) { sh.style.transform = ''; sh.style.opacity = clamp01(p).toFixed(3); return; }
+    if (phoneSheet()) {
+      const H = sh.offsetHeight || innerHeight, y = (1 - p) * H;
+      sh.style.transform = `translate3d(0,${(y < 0 ? rubber(y, H) : y).toFixed(2)}px,0)`; sh.style.opacity = '';
+    } else { sh.style.transform = `scale(${(.9 + .1 * p).toFixed(4)})`; sh.style.opacity = clamp01(p * 1.4).toFixed(3); }
+  });
+  return m;
+}
 function openScrim(sel) {
   const sc = $(sel); if (!sc) return;
-  if (sc._closing) { sc._closing.cancel(); sc._closing = null; }
-  const sh = sc.querySelector('.sheet'); if (sh) sh.style.transform = '';
-  sc.hidden = false;
+  const m = sheetM(sc), sh = m.sh; m.closing = false; m.after = null;
+  if (sc.hidden) {
+    sc.hidden = false; sh.style.transformOrigin = '';
+    if (!phoneSheet() && lastPress && Date.now() - lastPress.t < 1500) {      // anchor to the press, kept inside the sheet
+      const r = sh.getBoundingClientRect();
+      sh.style.transformOrigin = `${Math.max(-40, Math.min(r.width + 40, lastPress.x - r.left)).toFixed(0)}px ${Math.max(-40, Math.min(r.height + 40, lastPress.y - r.top)).toFixed(0)}px`;
+    }
+    m.s.set(0);
+  }
+  m.s.go(1, { response: phoneSheet() ? .42 : .36, damping: 1 });
 }
-function closeScrim(sel) {
-  const sc = $(sel); if (!sc || sc.hidden || sc._closing) return;
-  const sh = sc.querySelector('.sheet');
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !sh) { sc.hidden = true; return; }
-  const dragged = !!sh.style.transform;                      // already slid away by a drag: just fade the backdrop
-  if (!dragged) sh.animate(sheetOut(), { duration: 240, easing: 'cubic-bezier(.4,0,.8,.4)', fill: 'forwards' });
-  const a = sc._closing = sc.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-in', fill: 'forwards' });
-  a.onfinish = () => { if (sc._closing !== a) return; sc._closing = null; sc.hidden = true; sh.getAnimations().forEach(x => x.cancel()); a.cancel(); sh.style.transform = ''; };
+let flingV = null;                                                     // set by a drag release, handed to the close spring
+function closeScrim(sel, after, velocity = flingV) {
+  const sc = $(sel); if (!sc || sc.hidden) { if (after) after(); return; }
+  const m = sheetM(sc); if (m.closing && velocity == null) return;
+  m.closing = true; m.after = after || m.after;
+  m.s.go(0, { response: phoneSheet() ? .36 : .28, damping: 1, velocity, done: () => {
+    m.closing = false; sc.hidden = true; m.sh.style.transform = m.sh.style.opacity = ''; sc.style.removeProperty('--p');
+    const a = m.after; m.after = null; if (a) a();
+  } });
 }
 function closeCard() { closeScrim('#cd-scrim'); }
 function cardToLedger(k) {
@@ -1720,7 +1804,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-07.59';
+const BUILD = '2026-12-11.60';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -2181,6 +2265,19 @@ function saveLayout() { try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(S.
 const tileEl = id => document.querySelector(`#v-overview [data-tile="${id}"]`);
 const GRIP = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
 function applyLayout() {
+  const els = [...document.querySelectorAll('#v-overview [data-tile]')].filter(e => !e.hidden && e.offsetWidth);
+  if (RM.matches || !els.length) return applyLayoutNow();
+  const was = new Map(els.map(e => [e, e.getBoundingClientRect()]));             // includes any move still in flight
+  els.forEach(e => e.getAnimations().forEach(a => { if (a.id === 'flip') a.cancel(); }));
+  applyLayoutNow();
+  els.forEach(e => {
+    if (e.hidden || !e.offsetWidth) return;
+    const a = was.get(e), b = e.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: SPR.ms, easing: SPR.easing, id: 'flip' });
+  });
+}
+function applyLayoutNow() {
   const L = S.layout, ed = S.editing_layout;
   const visible = L.order.filter(id => !L.hidden.includes(id));
   L.order.forEach((id, i) => { const el = tileEl(id); if (!el) return; el.style.order = i; el.hidden = L.hidden.includes(id); el.draggable = ed; const z = (L.sizes || {})[id]; el.classList.remove('size-s', 'size-m', 'size-l'); if (z) el.classList.add('size-' + z); el.dataset.size = z || ''; });
@@ -2230,40 +2327,47 @@ function renderUpcoming() {
 }
 
 /* ---------- drag a sheet down to close it (phones) ---------- */
-// Starts from the handle or header at any time, or from anywhere in the sheet while it is scrolled to the top.
-// Past 110px, or a quick flick, the sheet slides away and closes; otherwise it springs back.
+// Starts from the handle or header at any time, or from anywhere in the sheet while it is scrolled to the top, and
+// can catch a sheet that is still opening or closing. The sheet tracks the finger 1:1 (soft resistance upward). On
+// release the flick is projected forward: if it would come to rest past the middle, the sheet closes, otherwise it
+// returns, and either way the spring starts at the finger's speed so there is no seam.
 function sheetDrag() {
   let d = null;
-  const closeOf = sh => sh.closest('#cd-scrim') ? closeCard : closeSheet;
+  const closeOf = sh => sh.closest('#cd-scrim') ? '#cd-scrim' : sh.closest('#lg-scrim') ? '#lg-scrim' : '#scrim';
+  const closeFn = { '#cd-scrim': closeCard, '#lg-scrim': closeLogoSheet, '#scrim': closeSheet };
   document.addEventListener('touchstart', ev => {
     const sh = ev.target.closest && ev.target.closest('.scrim:not([hidden]) .sheet');
-    if (!sh || ev.touches.length !== 1 || !matchMedia('(max-width:640px)').matches) return;
+    if (!sh || ev.touches.length !== 1 || !phoneSheet() || RM.matches) return;
     if (ev.target.closest('.cd-card,.pm-pick,input,textarea,select,.m-grid')) return;
-    const head = !!ev.target.closest('.grab,.sheet-h');
-    d = { sh, head, y0: ev.touches[0].clientY, x0: ev.touches[0].clientX, t0: Date.now(), dy: 0, on: false, top: sh.scrollTop <= 0 };
+    const m = sheetM(sh.parentElement), head = !!ev.target.closest('.grab,.sheet-h');
+    const caught = m.s.moving, wasClosing = m.closing;
+    if (caught) { m.s.stop(); m.closing = false; }                       // grab it mid-flight
+    const y = ev.touches[0].clientY;
+    d = { sh, m, head, caught, wasClosing, y0: y, x0: ev.touches[0].clientX, p0: m.s.x, H: sh.offsetHeight || innerHeight, on: caught, top: sh.scrollTop <= 0, hist: [{ y, t: performance.now() }] };
   }, { passive: true });
   document.addEventListener('touchmove', ev => {
     if (!d) return;
-    const dy = ev.touches[0].clientY - d.y0, dx = ev.touches[0].clientX - d.x0;
+    const y = ev.touches[0].clientY, dy = y - d.y0, dx = ev.touches[0].clientX - d.x0, now = performance.now();
+    d.hist.push({ y, t: now }); while (d.hist.length > 2 && now - d.hist[0].t > 100) d.hist.shift();
     if (!d.on) {
-      if (Math.abs(dy) < 6) return;
+      if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
       if (dy < 0 || Math.abs(dx) > Math.abs(dy) || !(d.head || (d.top && d.sh.scrollTop <= 0))) { d = null; return; }
-      d.on = true; d.sh.classList.add('dragging');
+      d.on = true; d.y0 = y; d.p0 = d.m.s.x;                              // start from here, so the sheet never jumps
     }
     ev.preventDefault();
-    d.dy = Math.max(0, dy);
-    d.sh.style.transform = `translateY(${d.dy}px)`;
-    d.sh.parentElement.style.background = `rgba(8,16,12,${(.38 * Math.max(0, 1 - d.dy / 400)).toFixed(3)})`;
+    d.m.s.x = d.p0 - (y - d.y0) / d.H; d.m.s.v = 0; d.m.s.paint(d.m.s.x);
   }, { passive: false });
   const end = () => {
-    if (!d) return; const x = d; d = null; if (!x.on) return;
-    const v = x.dy / Math.max(1, Date.now() - x.t0), sh = x.sh, scrim = sh.parentElement;
-    sh.classList.remove('dragging'); sh.classList.add('settle');
-    const done = () => { sh.classList.remove('settle'); sh.style.transform = ''; scrim.style.background = ''; };
-    if (x.dy > 110 || (v > .5 && x.dy > 30)) {
-      sh.style.transform = `translateY(${sh.offsetHeight + 40}px)`;
-      setTimeout(() => { closeOf(sh)(); done(); }, 240);
-    } else { sh.style.transform = ''; scrim.style.background = ''; setTimeout(done, 300); }
+    if (!d) return; const x = d; d = null;
+    if (!x.on) return;
+    const sel = closeOf(x.sh), h = x.hist, a = h[0], b = h[h.length - 1];
+    const vy = b.t > a.t && performance.now() - b.t < 80 ? (b.y - a.y) / (b.t - a.t) * 1000 : 0;   // px/s, down is positive; a pause before lifting = no flick
+    if (!x.caught || (x.hist.length > 1 && Math.abs(b.y - x.y0) > 4)) {
+      const y = (1 - x.m.s.x) * x.H, rest = y + project(vy);
+      if (rest > x.H * .5 && vy > -200) { flingV = -vy / x.H; try { closeFn[sel](); } finally { flingV = null; } return; }
+      x.m.s.go(1, { response: .38, damping: .86, velocity: -vy / x.H });  // a flick earns a touch of bounce
+    } else if (x.wasClosing) { closeFn[sel](); }                         // a tap on a closing sheet lets it finish
+    else x.m.s.go(1, { response: .36, damping: 1 });
   };
   document.addEventListener('touchend', end); document.addEventListener('touchcancel', end);
 }
@@ -2717,7 +2821,7 @@ function openSheet(e) {
   openScrim('#scrim');
   setTimeout(() => { if (!e && window.matchMedia('(pointer:fine)').matches) $('#f-amount').focus(); }, 30);
 }
-function closeSheet() { closeScrim('#scrim'); S.editing = null; S.editingRule = null; }
+function closeSheet() { closeScrim('#scrim', () => { S.editing = null; S.editingRule = null; }); }
 // ---- Upload a brand logo from the expense sheet ----
 const CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>';
 function syncLogoBtn() {
@@ -2787,7 +2891,7 @@ function openLogoSheet() {
   lgIconGrid(); lgRender();
   openScrim('#lg-scrim');
 }
-function closeLogoSheet() { closeScrim('#lg-scrim'); LG.img = null; }
+function closeLogoSheet() { closeScrim('#lg-scrim', () => { LG.img = null; }); }
 // Trim white or transparent margins so every logo is centred and sized the same way, then draw it square on white.
 function lgLoad(file) {
   if (!file || !/^image\//.test(file.type)) { lgErr('Choose an image file (PNG, JPEG, WebP or SVG).'); return; }
@@ -3202,11 +3306,17 @@ init();
   const btn = document.getElementById('theme-btn'), menu = document.getElementById('appear-menu'), icons = {};
   menu.querySelectorAll('[data-theme-pick]').forEach(b => { icons[b.dataset.themePick] = b.querySelector('svg').outerHTML; });
   const sync = () => { const p = kkTheme.get(); btn.innerHTML = icons[p]; menu.querySelectorAll('[data-theme-pick]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.themePick === p))); };
-  const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
-  btn.addEventListener('click', ev => { ev.stopPropagation(); const open = menu.hidden; menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); if (open) menu.querySelector('[aria-checked="true"]')?.focus(); });
-  menu.addEventListener('click', ev => { const b = ev.target.closest('[data-theme-pick]'); if (!b) return; kkTheme.set(b.dataset.themePick); sync(); close(); btn.focus(); });
-  document.addEventListener('click', ev => { if (!menu.hidden && !ev.target.closest('#appear')) close(); });
-  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !menu.hidden) { close(); btn.focus(); } });
+  // The menu grows out of its button and shrinks back into it on the same spring, so it can be reopened mid-close.
+  const rm = matchMedia('(prefers-reduced-motion: reduce)'); let isOpen = false;
+  const sp = new KKSpring(0, p => { menu.style.opacity = Math.max(0, Math.min(1, p * 1.3)).toFixed(3); menu.style.transform = rm.matches ? '' : `translate3d(0,${((1 - p) * -6).toFixed(2)}px,0) scale(${(.86 + .14 * p).toFixed(4)})`; });
+  const open = () => { isOpen = true; btn.setAttribute('aria-expanded', 'true'); if (menu.hidden) { menu.hidden = false; sp.set(0); } sp.go(1, { response: .32, damping: 1 }); menu.querySelector('[aria-checked="true"]')?.focus(); };
+  const close = () => { if (!isOpen) return; isOpen = false; btn.setAttribute('aria-expanded', 'false'); sp.go(0, { response: .24, damping: 1, done: () => { menu.hidden = true; } }); };
+  btn.addEventListener('click', ev => { ev.stopPropagation(); isOpen ? close() : open(); });
+  // Theme changes cross-fade instead of flashing from dark to light
+  const setTheme = v => { if (document.startViewTransition && !rm.matches) document.startViewTransition(() => { kkTheme.set(v); sync(); }); else { kkTheme.set(v); sync(); } };
+  menu.addEventListener('click', ev => { const b = ev.target.closest('[data-theme-pick]'); if (!b) return; close(); btn.focus(); setTheme(b.dataset.themePick); });
+  document.addEventListener('click', ev => { if (isOpen && !ev.target.closest('#appear')) close(); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && isOpen) { close(); btn.focus(); } });
   sync();
 })();
 </script>
