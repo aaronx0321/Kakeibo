@@ -1017,6 +1017,43 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
   .tip,.toast,.appear-menu,.tabbar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--card)!important}
   .scrim{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(8,16,12,calc(.55*var(--p)))}
 }
+/* Ledger filters (BUILD .61): category chips with their icons, payment methods as card art */
+.filters{display:flex;flex-direction:column;gap:12px}
+.fl-row{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:start;gap:10px}
+.fl-l{font-size:12px;font-weight:600;color:var(--ink-3);padding-top:8px}
+.fl-cats button{cursor:pointer}
+.fl-cats .fl-all{padding-left:12px}
+.fl-cats.chosen button[aria-pressed="false"]{opacity:.72}
+.fl-pms{padding:6px 4px 4px;margin:-6px 0 0}
+.fl-pms .pm{width:78px}
+.fl-pms .pm-all i{display:grid;place-items:center;width:100%;aspect-ratio:1.586;border-radius:7px;border:1.5px dashed var(--line-2);font-style:normal;font-size:11.5px;font-weight:600;color:var(--ink-2)}
+.fl-pms .pm-all[aria-checked="true"] i{border-style:solid;border-color:var(--ink);color:var(--ink)}
+.fl-pms .pm[aria-checked="true"] .cc{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.fl-pms .pm[aria-checked="true"]>span{color:var(--ink);font-weight:600}
+.presets{gap:8px}
+.presets .seg button{cursor:pointer;white-space:nowrap}
+.fl-actions{display:flex;gap:8px;flex:none}
+.fl-actions .btn{height:42px;padding:0 14px}
+.fl-range{min-width:0}.fl-range input{min-width:0}
+.presets .seg button[data-preset]{border:0;border-radius:8px;padding:5px 12px;background:transparent;font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.presets .seg button[data-preset][aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--line)}
+.fl-range{display:flex;align-items:center;gap:6px;height:38px;padding:0 10px;border:1px solid var(--line);background:var(--card-2);border-radius:11px;color:var(--ink-3)}
+.fl-range svg{width:15px;height:15px;flex:none}
+.fl-range input{border:0;background:transparent;height:34px;padding:0 2px;font:inherit;font-size:12.5px;color:var(--ink);min-width:0;width:118px;font-family:var(--numfont);font-feature-settings:"tnum" 1}
+.fl-range input:not(:valid),.fl-range input:invalid{color:var(--ink-3)}
+@media (max-width:640px){
+  .fl-row{grid-template-columns:minmax(0,1fr);gap:6px}
+  .fl-l{padding-top:0}
+  .fl-cats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -10px;padding:2px 10px}
+  .fl-cats::-webkit-scrollbar{display:none}
+  .fl-cats button{flex:none}
+  .fl-pms{margin:-6px -10px 0;padding:6px 10px 4px}
+  .presets .seg{flex:1 1 100%;display:flex}.presets .seg button{flex:1;padding:6px 4px}
+  .fl-range{flex:1 1 100%;overflow:hidden}.fl-range input{flex:1 1 0;width:0}
+  .search-row{flex-wrap:wrap}
+  .fl-actions{order:2;flex:1 1 100%}.fl-actions .btn{flex:1;padding:0 8px;font-size:12.5px;height:38px}
+  .toolbar:not(.open) .fl-actions{display:none}
+}
 /* Wider screens (iPad as a Home Screen app): keep the sheet clear of the status bar and the home indicator,
    and let the backdrop run under both */
 @media (min-width:641px){
@@ -1099,25 +1136,26 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
     <section id="v-ledger" class="view" hidden>
       <div class="card toolbar">
         <div class="search-row"><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search merchant, details or payment method" autocomplete="off"></div>
-          <button type="button" class="fl-toggle" id="fl-toggle" aria-expanded="false" aria-label="Filters and tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><i id="fl-count" hidden></i></button></div>
-        <div class="filters">
-          <select id="fl-cat" aria-label="Category"><option value="">All categories</option></select>
-          <select id="fl-method" aria-label="Payment method"><option value="">All payment methods</option></select>
-          <select id="fl-kind" aria-label="Type"><option value="expense">Expenses</option><option value="transfer">Top-ups</option><option value="all">Expenses and top-ups</option></select>
-          <label class="date"><span>From</span><input type="date" id="fl-from"></label>
-          <label class="date"><span>To</span><input type="date" id="fl-to"></label>
-        </div>
-        <div class="presets">
-          <button data-preset="month" aria-pressed="false">This month</button>
-          <button data-preset="7" aria-pressed="false">Last 7 days</button>
-          <button data-preset="30" aria-pressed="false">Last 30 days</button>
-          <button data-preset="all" aria-pressed="true">All time</button>
-          <span class="spacer"></span>
+          <div class="fl-actions">
           <button class="btn ghost" id="import" title="Merge entries from a backup or data.js file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 15V4m0 0l-4 4m4-4l4 4M5 20h14"/></svg>Import</button>
           <button class="btn ghost" id="backup" title="Save every entry and budget as a new data.js"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 7h14v12H5zM9 7V4h6v3"/></svg>Save data.js</button>
           <input type="file" id="import-file" accept=".js,.json,application/json,text/javascript" hidden>
           <button class="btn ghost" id="export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>Export CSV</button>
+                  </div>
+          <button type="button" class="fl-toggle" id="fl-toggle" aria-expanded="false" aria-label="Filters and tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><i id="fl-count" hidden></i></button></div>
+        <div class="filters">
+          <!-- The selects hold the filter state; the pickers below drive them -->
+          <select id="fl-cat" aria-label="Category" hidden><option value="">All categories</option></select>
+          <select id="fl-method" aria-label="Payment method" hidden><option value="">All payment methods</option></select>
+          <select id="fl-kind" aria-label="Type" hidden><option value="expense">Expenses</option><option value="transfer">Top-ups</option><option value="all">Expenses and top-ups</option></select>
+          <div class="fl-row"><span class="fl-l">Category</span><div class="chips fl-cats" id="flp-cat" role="radiogroup" aria-label="Category"></div></div>
+          <div class="fl-row"><span class="fl-l">Paid with</span><div class="pm-pick fl-pms" id="flp-method" role="radiogroup" aria-label="Payment method"></div></div>
         </div>
+        <div class="presets">
+          <div class="seg" id="flp-kind" role="radiogroup" aria-label="Type"><button type="button" data-kind="expense" aria-pressed="true">Expenses</button><button type="button" data-kind="transfer" aria-pressed="false">Top-ups</button><button type="button" data-kind="all" aria-pressed="false">Both</button></div>
+          <div class="seg fl-when" role="group" aria-label="Dates"><button type="button" data-preset="month" aria-pressed="false">This month</button><button type="button" data-preset="7" aria-pressed="false">7 days</button><button type="button" data-preset="30" aria-pressed="false">30 days</button><button type="button" data-preset="all" aria-pressed="true">All time</button></div>
+          <div class="fl-range"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><input type="date" id="fl-from" aria-label="From"><span aria-hidden="true">–</span><input type="date" id="fl-to" aria-label="To"></div>
+</div>
       </div>
       <div class="ledger-sum" id="ledger-sum"></div>
       <div class="card ledger" id="ledger"></div>
@@ -2668,6 +2706,7 @@ function ledgerFiltered() {
   }).sort((a, b) => sortKey(b).localeCompare(sortKey(a)));
 }
 function renderLedger() {
+  syncLedgerPickers();
   const list = ledgerFiltered();
   const nf = [$('#fl-cat').value, $('#fl-method').value, $('#fl-kind').value !== 'expense', $('#fl-from').value || $('#fl-to').value].filter(Boolean).length;
   const fc = $('#fl-count'); fc.hidden = !nf; fc.textContent = nf;
@@ -3046,6 +3085,21 @@ function fillLists() {
   fc.innerHTML = '<option value="">All categories</option>' + catOpts.map(c => `<option${c === cv ? ' selected' : ''}>${esc(c)}</option>`).join('');
   const fm = $('#fl-method'), mv = fm.value;
   fm.innerHTML = '<option value="">All payment methods</option>' + mt.map(m => `<option${m === mv ? ' selected' : ''}>${esc(m)}</option>`).join('');
+  // Ledger pickers: the same category chips and card art as the expense sheet
+  $('#flp-cat').innerHTML = `<button type="button" class="fl-all" data-flcat="" style="--c:var(--ink-2)" aria-pressed="false">All</button>` +
+    catOpts.map(c => `<button type="button" data-flcat="${esc(c)}" style="--c:${catColor(c)}" aria-pressed="false">${lineSym(c, 'sm')}${esc(c)}</button>`).join('');
+  $('#flp-method').innerHTML = `<button type="button" class="pm pm-all" role="radio" data-flpm="" aria-checked="false"><i>All</i><span>Any method</span></button>` +
+    mt.map(n => { const a = cardArt(n); return `<button type="button" class="pm" role="radio" data-flpm="${esc(n)}" aria-checked="false" title="${esc(n)}">${payCard(n)}<span>${esc(a.l4 ? a.short.replace(/\s*card$/i, '') : a.short)}${a.l4 ? `<em class="num">•${a.l4}</em>` : ''}</span></button>`; }).join('');
+  syncLedgerPickers(true);
+}
+function syncLedgerPickers(scroll) {
+  const c = $('#fl-cat').value, m = $('#fl-method').value, k = $('#fl-kind').value;
+  $('#flp-cat').classList.toggle('chosen', !!c);
+  $('#flp-cat').querySelectorAll('[data-flcat]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.flcat === c)));
+  $('#flp-method').classList.toggle('chosen', !!m);
+  $('#flp-method').querySelectorAll('[data-flpm]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.flpm === m)));
+  $('#flp-kind').querySelectorAll('[data-kind]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === k)));
+  if (scroll) requestAnimationFrame(() => ['#flp-cat', '#flp-method'].forEach(s => { const box = $(s), on = box.querySelector('[aria-pressed="true"]:not(.fl-all),[aria-checked="true"]:not(.pm-all)'); box.scrollLeft = on ? Math.max(0, on.offsetLeft - box.offsetLeft - 24) : 0; }));
 }
 
 /* ---------- misc ---------- */
@@ -3164,6 +3218,11 @@ function bind() {
   let rT; new ResizeObserver(() => { clearTimeout(rT); rT = setTimeout(() => { if (S.view === 'overview') drawChart(); }, 60); }).observe(chart);
 
   ['#q', '#fl-cat', '#fl-method', '#fl-kind'].forEach(s => $(s).addEventListener('input', renderLedger));
+  // Tapping a chip, card or segment sets its select; tapping the chosen one again goes back to All
+  const setFl = (sel, v) => { const x = $(sel); x.value = x.value === v && v !== '' && sel !== '#fl-kind' ? '' : v; renderLedger(); };
+  $('#flp-cat').addEventListener('click', ev => { const b = ev.target.closest('[data-flcat]'); if (b) setFl('#fl-cat', b.dataset.flcat); });
+  $('#flp-method').addEventListener('click', ev => { const b = ev.target.closest('[data-flpm]'); if (b) setFl('#fl-method', b.dataset.flpm); });
+  $('#flp-kind').addEventListener('click', ev => { const b = ev.target.closest('[data-kind]'); if (b) setFl('#fl-kind', b.dataset.kind); });
   sheetDrag();
   const mo = new MutationObserver(syncScrollLock);
   document.querySelectorAll('.scrim').forEach(x => mo.observe(x, { attributes: true, attributeFilter: ['hidden'] }));
