@@ -557,7 +557,9 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
   .grab{display:block}
   /* The scrim runs to the very bottom of the screen (behind Safari's toolbar), and the sheet pads its
      last row clear of that toolbar, so a sheet never ends with a gap or a cut-off edge */
-  .scrim{bottom:auto;height:100vh;height:100lvh}
+  /* inset:0 covers the whole screen in a Home Screen app (where iOS measures 100lvh without the status bar); min-height
+     stretches it behind Safari's toolbar in the browser */
+  .scrim{min-height:100vh;min-height:100lvh}
   .sheet{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px) + (100lvh - 100dvh))}
   .sheet.cd-sheet{max-height:calc(92dvh + (100lvh - 100dvh))}
   .grab{flex:none;width:96px;height:21px;margin:-10px auto 0;background:none;cursor:grab;touch-action:none}
@@ -1848,7 +1850,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-11.61';
+const BUILD = '2026-12-11.62';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
