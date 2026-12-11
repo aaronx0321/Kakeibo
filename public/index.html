@@ -1017,6 +1017,12 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
   .tip,.toast,.appear-menu,.tabbar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--card)!important}
   .scrim{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(8,16,12,calc(.55*var(--p)))}
 }
+/* Wider screens (iPad as a Home Screen app): keep the sheet clear of the status bar and the home indicator,
+   and let the backdrop run under both */
+@media (min-width:641px){
+  .scrim{min-height:100vh;min-height:100lvh;padding:calc(16px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
+  .sheet{max-height:calc(100vh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+}
 @media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
 </style>
 </head>
@@ -1804,7 +1810,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-11.60';
+const BUILD = '2026-12-11.61';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
