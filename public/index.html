@@ -707,6 +707,23 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.025em}
 .crow-r span{font-size:11.5px;color:var(--ink-3)}
 .crow-r.warn b,.crow-r.warn b small{color:var(--warn)}
 .crow-r.bad b,.crow-r.bad b small{color:var(--danger)}
+/* Insights: one short comparison per tile. Up = more spending (red), down = less (green). */
+.trend{display:inline-flex;align-items:center;gap:2px;font-family:var(--numfont);font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:0;white-space:nowrap}
+.trend .ar{width:9px;height:9px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.trend.t-up{color:var(--danger)}.trend.t-down{color:var(--ok)}.trend.t-flat{color:var(--ink-3)}
+.delta{font-size:12.5px;color:var(--ink-3);line-height:1.4;font-variant-numeric:tabular-nums}
+.delta .trend{margin-right:3px}
+.avg .delta{margin:2px 0 16px;min-height:1.4em}
+.kv span em.bad{color:var(--danger)}.kv span em.good{color:var(--ok)}
+.crow-r>span{white-space:nowrap}
+.crow-r .trend{font-size:11.5px}
+.row .val small .trend{font-size:11.5px}
+.pill .trend{font-size:inherit}
+.spend .pill .trend.t-up{color:color-mix(in srgb,var(--danger) 72%,var(--pine-ink))}
+.spend .pill .trend.t-down{color:color-mix(in srgb,var(--ok) 72%,var(--pine-ink))}
+.spend .pill .trend.t-flat{color:var(--pine-ink)}
+.spend .pill{display:inline-flex;align-items:center;gap:5px}
+.spend .pill .pv{color:var(--pine-dim);font-weight:500}
 @media (max-width:640px){
   .cbody{grid-template-columns:76px minmax(0,1fr);gap:14px;min-height:340px}
   .ccol{border-radius:18px}
@@ -1855,7 +1872,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-12.66';
+const BUILD = '2026-12-12.67';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -2093,6 +2110,57 @@ function renderNav() {
   if (S.view !== 'overview' && S.editing_layout) S.editing_layout = false;
 }
 
+/* ---------- insights: rule-based comparisons shown on the tiles ----------
+   Same rules everywhere: day-to-day spending only (no top-ups, no fixed costs);
+   the current month is compared with the same days of last month, a past month
+   with the whole of the month before. Small bases would give silly figures
+   (+900%), so under `min` yen the change is shown in yen, from 2x it is shown
+   as a multiple, and within 5% it reads as about the same. */
+function cmpWin(ym) {
+  const p = addMonths(ym, -1), t = todayJST(), ok = hasHistory(p + '-01');
+  if (ymOf(t) !== ym) return { ok, cur: [ym + '-01', ym + '-31'], prev: [p + '-01', p + '-31'], label: 'vs ' + monthShort(p), short: monthShort(p), long: MONTHS[+p.slice(5) - 1] };
+  const n = Math.min(+t.slice(8), dim(p));
+  return { ok, cur: [ym + '-01', t], prev: [p + '-01', p + '-' + pad(n)], label: `vs ${monthShort(p)} 1–${n}`, short: `${monthShort(p)} 1–${n}`, long: `the same days of ${MONTHS[+p.slice(5) - 1]}` };
+}
+// A comparison only means something if logging had started by then (3 days of slack)
+function hasHistory(from) {
+  let first = '9999'; for (const e of S.items) if (e.date && isDaily(e) && e.date < first) first = e.date;
+  return first <= addDays(from, 3);
+}
+// This week so far against the same days of last week (Mon to today's weekday).
+// Early in the week (Mon, Tue) that is too few days, so use the last 7 days against the 7 before.
+function weekCmp(today, daily) {
+  const mon = mondayOf(today), n = (new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7 + 1;
+  const w = n >= 3 ? { a: [mon, today], b: [addDays(mon, -7), addDays(today, -7)], say: 'from last week' }
+                   : { a: [addDays(today, -6), today], b: [addDays(today, -13), addDays(today, -7)], say: 'from the week before' };
+  if (!hasHistory(w.b[0])) return null;
+  const cur = sum(daily.filter(e => inWin(e, w.a))), base = sum(daily.filter(e => inWin(e, w.b)));
+  return { cur, base, c: cmp(cur, base), say: w.say, days: n >= 3 ? n : 7 };
+}
+const inWin = (e, w) => e.date >= w[0] && e.date <= w[1];
+function cmp(cur, base, min = 3000) {
+  if (cur < min && base < min) return null;
+  const d = cur - base;
+  if (base < min) return { dir: d > 0 ? 1 : d < 0 ? -1 : 0, txt: (d >= 0 ? '+' : '−') + yen(Math.abs(d)) };
+  const r = cur / base;
+  if (Math.abs(r - 1) < 0.05) return { dir: 0, txt: 'About the same' };
+  if (r >= 2) return { dir: 1, txt: (r >= 10 ? Math.floor(r) : r.toFixed(1)) + '×' };
+  return { dir: r > 1 ? 1 : -1, txt: Math.round(Math.abs(r - 1) * 100) + '%' };
+}
+const AR_UP = '<svg class="ar" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 8.5v-7M1.8 4.6 5 1.5l3.2 3.1"/></svg>';
+const AR_DN = '<svg class="ar" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1.5v7M1.8 5.4 5 8.5l3.2-3.1"/></svg>';
+// Without last month to compare with, a category is measured against its limit at today's pace
+function limPace(v, lim, el, D) {
+  const exp = el ? lim * el / D : lim, cls = v > exp * 1.05 ? 't-up' : v < exp * 0.95 ? 't-down' : 't-flat';
+  return `<span title="${esc(yen(exp))} would be an even pace for its ${esc(yen(lim))} limit"><span class="trend ${cls}">${Math.round(v / lim * 100)}%</span> of limit</span>`;
+}
+function dlHTML(c) {
+  if (!c) return '';
+  const cls = c.dir > 0 ? 't-up' : c.dir < 0 ? 't-down' : 't-flat', yenTxt = c.txt[0] === '+' || c.txt[0] === '−';
+  const words = c.dir > 0 ? 'up ' : c.dir < 0 ? 'down ' : '';
+  return `<span class="trend ${cls}" aria-label="${esc(yenTxt ? c.txt : words + c.txt)}">${c.dir && !yenTxt ? (c.dir > 0 ? AR_UP : AR_DN) : ''}${esc(c.txt)}</span>`;
+}
+
 function renderOverview() {
   const ym = S.month || ymOf(todayJST());
   const all = monthItems(ym);
@@ -2107,8 +2175,12 @@ function renderOverview() {
   const projected = el > 0 && el < D ? Math.round(total / el * D) : total;
 
   // Pine tile
+  const W = cmpWin(ym), daily = S.items.filter(e => e.date && isDaily(e));
+  const prevSame = sum(daily.filter(e => inWin(e, W.prev)));
+  const cTot = W.ok ? cmp(total, prevSame) : null;
+  const WK = ymOf(today) === ym ? weekCmp(today, daily) : null;
   let pill = '';
-  if (prev > 0) { const d = (total - prev) / prev * 100; pill = (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(0) + '% vs ' + monthShort(addMonths(ym, -1)); }
+  if (cTot) pill = `${dlHTML(cTot)}<span class="pv">${esc(W.label)}</span>`;
   else if (!spend.length) pill = 'Nothing logged yet';
   const cum = []; let run = 0;
   const byDay = new Map(); for (const e of spend) byDay.set(+e.date.slice(8), (byDay.get(+e.date.slice(8)) || 0) + (+e.amount || 0));
@@ -2131,9 +2203,9 @@ function renderOverview() {
     return `radial-gradient(${r}% ${Math.round(r * 1.15)}% at ${WASH_AT[i][0]}% ${WASH_AT[i][1]}%, ${col}cc 0%, ${col}00 70%)`; }).join(',') : '';
   $('#t-spend').classList.toggle('washed', !!wash);
   $('#t-spend').innerHTML = (wash ? `<div class="wash" aria-hidden="true" style="background:${wash}"></div><div class="veil" aria-hidden="true"></div>` : '') + `
-    <div class="spend-top"><span class="label">Spent in ${esc(MONTHS[+ym.slice(5) - 1])}</span>${pill ? `<span class="pill num">${esc(pill)}</span>` : ''}</div>
+    <div class="spend-top"><span class="label">Spent in ${esc(MONTHS[+ym.slice(5) - 1])}</span>${pill ? `<span class="pill num"${cTot ? ` title="Compared with ${esc(W.long)}: ${esc(yen(prevSame))}"` : ''}>${cTot ? pill : esc(pill)}</span>` : ''}</div>
     <div class="big num" aria-label="${esc(yen(total))}"><small>¥</small>${Math.round(total).toLocaleString('en-US')}</div>
-    <div class="spend-meta num"><span>${spend.length} expense${spend.length === 1 ? '' : 's'}</span><span>${el ? `Day ${el} of ${D}` : `${D} days`}</span>${plan.fixed ? `<span>Fixed costs of ${yen(plan.fixed)} not included</span>` : ''}</div>
+    <div class="spend-meta num"><span>${el ? `Day ${el} of ${D}` : `${D} days`}</span>${plan.fixed ? `<span>Fixed costs of ${yen(plan.fixed)} not included</span>` : ''}</div>
     <svg class="spark" viewBox="0 0 300 66" preserveAspectRatio="none" aria-hidden="true">
       <defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--spark-fill)"/><stop offset="1" style="stop-color:var(--spark-fill);stop-opacity:0"/></linearGradient></defs>
       ${pace}${area ? `<path d="${area}" fill="url(#sg)"/>` : ''}${line ? `<path d="${line}" stroke="var(--spark)" stroke-width="2" fill="none" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>` : ''}
@@ -2141,27 +2213,37 @@ function renderOverview() {
     <div class="spend-foot">
       <div><span>${todayTotal === null ? 'Top-ups' : 'Today'}</span><b class="num">${todayTotal === null ? yen(sum(xfer)) : yen(todayTotal)}</b></div>
       <div><span>Month-end pace</span><b class="num">${yen(projected)}</b></div>
-      <div><span>Last month</span><b class="num">${prev ? yen(prev) : '—'}</b></div>
+      ${W.ok ? `<div><span>${esc(W.short)}</span><b class="num">${yen(prevSame)}</b></div>` : WK ? `<div><span>This week</span><b class="num">${yen(WK.cur)}</b></div>` : `<div><span>Last month</span><b class="num">${prev ? yen(prev) : '—'}</b></div>`}
     </div>`;
 
   // Average tile
   const perDay = el ? total / el : (spend.length ? total / D : 0);
-  const perTx = spend.length ? total / spend.length : 0;
-  const biggest = spend.slice().sort((a, b) => b.amount - a.amount)[0];
   const dayTot = [...byDay.entries()].sort((a, b) => b[1] - a[1]);
   const busiest = dayTot[0];
   // Today only counts as a day without spending once it is over
   const todayN = ymOf(today) === ym ? +today.slice(8) : 0;
-  const quiet = el ? Array.from({ length: el }, (_, i) => i + 1).filter(d => !byDay.get(d) && d !== todayN).length : 0;
-  const quietOf = todayN && !byDay.get(todayN) ? el - 1 : el;
+  // The headline is compared with last week (or, for a past month, with the month before).
+  // The rows answer: is the average inside the budget, which day drove it, and do weekends cost more.
+  let avgD = '';
+  if (WK && WK.c) avgD = `<div class="delta" title="This week ${esc(yen(WK.cur))}, same days last week ${esc(yen(WK.base))}">${dlHTML(WK.c)}${WK.c.dir ? WK.say : 'as last week'}</div>`;
+  else if (!todayN && W.ok) {
+    const pm = addMonths(ym, -1), c = cmp(perDay, sum(monthItems(pm).filter(isDaily)) / dim(pm), 300);
+    if (c) avgD = `<div class="delta">${dlHTML(c)}${c.dir ? 'a day vs ' + monthShort(pm) : 'as ' + monthShort(pm)}</div>`;
+  }
+  if (!avgD) avgD = `<div class="delta">${el ? 'Over ' + el + ' day' + (el === 1 ? '' : 's') : ''}</div>`;
+  const perB = B ? B / D : 0, gap = perDay - perB;
+  const busyCat = busiest ? byCat(spend.filter(e => +e.date.slice(8) === busiest[0]))[0] : null;
+  const days = el || D, wkd = { we: [0, 0], wd: [0, 0] };
+  for (let d = 1; d <= days; d++) { const wd = new Date(ym + '-' + pad(d) + 'T00:00:00Z').getUTCDay(), k = wd === 0 || wd === 6 ? 'we' : 'wd'; wkd[k][0] += byDay.get(d) || 0; wkd[k][1]++; }
+  const weA = wkd.we[1] ? wkd.we[0] / wkd.we[1] : 0, wdA = wkd.wd[1] ? wkd.wd[0] / wkd.wd[1] : 0;
   $('#t-avg').innerHTML = `
     <div class="label">Average per day</div>
     <div class="stat-big num">${yen(perDay)}</div>
-    <div class="stat-sub num">${yen(perTx)} per expense</div>
+    ${avgD}
     <div class="kv">
-      <div><span>Largest<em>${biggest ? esc(biggest.merchant) : 'No expenses yet'}</em></span><b class="num">${biggest ? yen(biggest.amount) : '—'}</b></div>
-      <div><span>Busiest day<em class="num">${busiest ? esc(dayLabel(ym + '-' + pad(busiest[0]))) : 'None yet'}</em></span><b class="num">${busiest ? yen(busiest[1]) : '—'}</b></div>
-      <div><span>Days without spending</span><b class="num">${quietOf ? quiet + ' of ' + quietOf : '—'}</b></div>
+      ${perB ? `<div><span>Budget per day<em class="num ${gap > 0 ? 'bad' : 'good'}">${yen(Math.abs(gap))} ${gap > 0 ? 'over' : 'under'} on average</em></span><b class="num">${yen(perB)}</b></div>` : ''}
+      <div><span>Busiest day<em class="num">${busiest ? esc(shortDay(ym + '-' + pad(busiest[0]))) + (busyCat ? ', mostly ' + esc(busyCat[0]) : '') : 'None yet'}</em></span><b class="num">${busiest ? yen(busiest[1]) : '—'}</b></div>
+      ${wkd.we[1] && wkd.wd[1] ? `<div><span>Weekends<em class="num">${yen(wdA)} a day on weekdays</em></span><b class="num">${yen(weA)}</b></div>` : ''}
     </div>`;
 
   // Budget tile: fixed costs set aside first, then day-to-day spending against the rest
@@ -2209,16 +2291,17 @@ function renderOverview() {
   } else {
     // Full-height column: each category is a slice of 100% of day-to-day spending, largest on top.
     const lims = S.budget.categories || {};
+    const prevCat = new Map(byCat(daily.filter(e => inWin(e, W.prev))));
     const segs = cats.map(([c, v]) => {
       const p = v / total, big = p >= 0.12;
       const ico = `<svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${CAT_ICON[c] || CAT_ICON.Other}"/></svg>`;
       return `<div class="cseg${big ? ' major' : ''}" data-cat="${esc(c)}" style="--c:${catColor(c)};flex:${v} 1 0" tabindex="0" role="button" aria-label="${esc(c)}: ${esc(yen(v))}, ${Math.round(p * 100)}%">${ico}${big ? `<span class="num">${Math.round(p * 100)}<small>%</small></span>` : ''}</div>`;
     }).join('');
-    const rows = cats.map(([c, v]) => {
+    const rows = cats.map(([c, v]) => { const cc = c;
       const lim = +lims[c] || 0, st = lim && v > lim ? ' bad' : '';
       return `<div class="crow" style="--c:${catColor(c)}">
           <div class="crow-l">${lineSym(c)}<div><span class="cn">${esc(c)}</span><b class="num">${yen(v)}${st ? `<em>over the ${yen(lim)} limit</em>` : ''}</b></div></div>
-          <div class="crow-r"><b class="num">${Math.round(v / total * 100)}<small>%</small></b></div>
+          <div class="crow-r"><b class="num">${Math.round(v / total * 100)}<small>%</small></b>${(W.ok ? (c => c ? `<span title="${esc(W.label)}: ${esc(yen(prevCat.get(cc) || 0))}">${dlHTML(c)}</span>` : '')(cmp(v, prevCat.get(cc) || 0, 2000)) : lim ? limPace(v, lim, el, D) : '')}</div>
         </div>`;
     }).join('');
     S.catData = { total, items: spend, lims };
@@ -2247,6 +2330,12 @@ function renderOverview() {
 
   // Signals
   const sig = [];
+  { // The category that moved most against the same days last month
+    const pc = new Map(byCat(daily.filter(e => inWin(e, W.prev))));
+    const mv = [...new Set([...cats.map(c => c[0]), ...pc.keys()])].map(c => { const v = (cats.find(x => x[0] === c) || [0, 0])[1], b = pc.get(c) || 0; return { c, v, b, d: v - b }; })
+      .filter(x => Math.max(x.v, x.b) >= 3000 && Math.abs(x.d) >= 2000).sort((a, b) => Math.abs(b.d) - Math.abs(a.d))[0];
+    if (mv && W.ok) { const k = cmp(mv.v, mv.b); sig.push(`<b>${esc(mv.c)}</b> is ${mv.d > 0 ? 'up' : 'down'} <b class="num">${yen(Math.abs(mv.d))}</b>${k && k.dir && !/[+−]/.test(k.txt[0]) ? ` (${k.txt})` : ''} compared with ${esc(W.long)}.`); }
+  }
   if (cats.length) sig.push(`<b>${esc(cats[0][0])}</b> takes <b class="num">${(cats[0][1] / total * 100).toFixed(0)}%</b> of this month's spending.`);
   if (B && el && el < D) sig.push(total > expected ? `At this pace the month ends near <b class="num">${yen(projected)}</b>, which is <b class="num">${yen(projected - B)}</b> over budget.` : `At this pace the month ends near <b class="num">${yen(projected)}</b>, inside your <b class="num">${yen(B)}</b> budget.`);
   const merch = groupBy(spend, merchantKey);
@@ -2259,8 +2348,8 @@ function renderOverview() {
     <div class="tile-h"><h2><svg class="spark-ico" viewBox="0 0 24 24"><defs><linearGradient id="sig-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9C93FF"/><stop offset="1" stop-color="#5CD3FF"/></linearGradient></defs><path fill="url(#sig-g)" d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7L12 2zm6.5 12.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9.9-2.6z"/></svg>Signals</h2><span class="sub">Worked out from your entries</span></div>
     ${sig.length ? `<ul class="sig">${sig.slice(0, 4).map(s => `<li>${s}</li>`).join('')}</ul>` : '<div class="empty">Signals show up after a few expenses.</div>'}`;
 
-  // Merchants
-  S.merch = merch; renderMerchants();
+  // Merchants, each against the same window last month
+  S.merch = merch; S.merchPrev = W.ok && { by: new Map(groupBy(daily.filter(e => inWin(e, W.prev)), merchantKey).map(m => [m.k, m.total])), label: W.label }; renderMerchants();
 
   applyLayout();
   renderUpcoming();
@@ -2280,7 +2369,7 @@ function renderMerchants() {
   el.innerHTML = `
     <div class="tile-h"><div><h2>Top merchants</h2><div class="sub">${all.length} this month</div></div>${all.length > 1 ? seg : ''}</div>
     ${list.length ? `<div class="rows">${list.slice(0, 5).map(m => `
-      <div class="row" style="cursor:default">${markHTML(m.sample)}<div class="who"><b>${esc(m.k)}</b><small>${m.n} visit${m.n === 1 ? '' : 's'}</small></div><div class="val num">${yen(m.total)}</div></div>`).join('')}</div>` : '<div class="empty">No merchants yet.</div>'}`;
+      <div class="row" style="cursor:default">${markHTML(m.sample)}<div class="who"><b>${esc(m.k)}</b><small>${m.n} visit${m.n === 1 ? '' : 's'}</small></div><div class="val num">${yen(m.total)}${(c => c ? `<small title="${esc(S.merchPrev.label)}">${dlHTML(c)}</small>` : '')(S.merchPrev && S.merchPrev.by.size ? cmp(m.total, S.merchPrev.by.get(m.k) || 0, 2000) : null)}</div></div>`).join('')}</div>` : '<div class="empty">No merchants yet.</div>'}`;
 }
 
 /* ---------- tiles: layout you choose ---------- */
