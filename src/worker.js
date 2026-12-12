@@ -412,7 +412,7 @@ export default {
     const path = url.pathname;
 
     // Public: the login page and the home-screen icon.
-    if (['/apple-touch-icon.png', '/icon-512.png', '/favicon.ico', '/favicon-32.png', '/favicon-192.png'].includes(path)) return env.ASSETS.fetch(req);
+    if (['/apple-touch-icon.png', '/icon-512.png', '/favicon.ico', '/favicon-32.png', '/favicon-192.png', '/favicon-dark-32.png', '/favicon-dark-192.png'].includes(path)) return env.ASSETS.fetch(req);
     if (path === '/login') return req.method === 'POST' ? handleLogin(req, env) : loginPage();
     if (path === '/logout') return new Response(null, { status: 303, headers: { Location: '/login', 'Set-Cookie': `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` } });
 

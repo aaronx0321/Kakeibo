@@ -15,9 +15,12 @@
     r.dataset.theme = t; r.dataset.themePref = p;
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t === 'dark' ? '#0b0b16' : '#F4EFE5';
     var sb = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'); if (sb) sb.content = t === 'dark' ? 'black-translucent' : 'default';
+    /* Orbit icon: Graphite in dark, Ivory in light (BUILD .64) */
+    document.querySelectorAll('link[rel="icon"][sizes]').forEach(function (l) { var z = l.getAttribute('sizes').split('x')[0]; l.href = '/favicon-' + (t === 'dark' ? 'dark-' : '') + z + '.png'; });
   }
   window.kkTheme = { get: pref, set: function (v) { try { localStorage.setItem(K, v); } catch (_) {} apply(); }, apply: apply };
   (mq.addEventListener ? mq.addEventListener('change', apply) : mq.addListener(apply));
+  document.addEventListener('DOMContentLoaded', apply);
   apply(); document.addEventListener('DOMContentLoaded', apply);
 })();
 </script>
@@ -107,6 +110,7 @@ button{cursor:pointer}
 .brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:-.01em;padding:0 8px}
 .logo{width:30px;height:30px;border-radius:9px;background:var(--logo-bg);display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--pine-line)}
 .logo svg{width:18px;height:18px}
+.logo:has(img){background:none;box-shadow:none}.logo img{width:30px;height:30px;display:block}.logo .lg-d,:root[data-theme="dark"] .logo .lg-l{display:none}:root[data-theme="dark"] .logo .lg-d{display:block}
 .nav{display:flex;flex-direction:column;gap:4px}
 .nav button{display:flex;align-items:center;gap:12px;border:0;background:transparent;padding:10px 12px;border-radius:12px;font-weight:500;color:var(--ink-2);text-align:left;transition:background .15s,color .15s}
 .nav button svg{width:18px;height:18px;flex:none}
@@ -1069,7 +1073,7 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
 <div class="bg" aria-hidden="true"></div>
 <div class="app">
   <aside class="side">
-    <div class="brand"><span class="logo"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="12" width="3.2" height="8" rx="1.2" fill="#6FD3FF"/><rect x="10.4" y="7" width="3.2" height="13" rx="1.2" fill="#B7B4FF"/><rect x="16.8" y="4" width="3.2" height="16" rx="1.2" fill="#FF9A86"/></svg></span><span>Kakeibo</span></div>
+    <div class="brand"><span class="logo"><img class="lg-l" src="favicon-192.png" alt=""><img class="lg-d" src="favicon-dark-192.png" alt=""></span><span>Kakeibo</span></div>
     <nav class="nav" id="nav" aria-label="Sections">
       <button data-view="overview" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="9" rx="2"/><rect x="13.5" y="3.5" width="7" height="5" rx="2"/><rect x="13.5" y="11.5" width="7" height="9" rx="2"/><rect x="3.5" y="15.5" width="7" height="5" rx="2"/></svg><span>Overview</span></button>
       <button data-view="ledger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg><span>Ledger</span></button>
@@ -1850,7 +1854,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-12.63';
+const BUILD = '2026-12-12.64';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
