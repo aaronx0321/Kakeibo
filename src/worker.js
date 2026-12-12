@@ -4,7 +4,8 @@
 //   GET  /data.js   -> the stored data file
 //   POST /api/save  -> replace the data file (previous copy kept as a backup for 90 days)
 //   GET  /api/entries?n=15 -> recent entries;  POST /api/add {expenses:[...]} -> append entries (never edits or deletes)
-//   /api/keys -> make, list or revoke add-only keys (main LOG_KEY only)
+//   /api/keys -> make, list or revoke add-only keys and Claude connector sign-ins (main LOG_KEY only)
+//   /mcp, /oauth/*, /.well-known/oauth-* -> Claude connector (remote MCP server with OAuth), see mcp.js
 // Secrets: PASSCODE, LOG_KEY, DEMO_PASSCODE (optional).
 // Add-only keys: KV 'addkey:<hash>' -> {label, at}. Such a key reaches only /api/entries and /api/add, and is
 // revoked on its own (delete its KV entry) without touching LOG_KEY or the passcode.
@@ -14,6 +15,7 @@
 // own Durable Object ('demo'). A demo session never reaches the real data, the KV backups or Claude's logging key.
 import { DurableObject } from 'cloudflare:workers';
 import { demoText } from './demo.js';
+import { isMcpPath, handleMcpRoutes, listConnectors, revokeConnector } from './mcp.js';
 
 export class Store extends DurableObject {
   async read(fromKv = true) {
@@ -41,6 +43,13 @@ export class Store extends DurableObject {
   async setBrands(list) { await this.ctx.storage.put('brands', list); return list; }
   async seedV() { return (await this.ctx.storage.get('brandsSeedV')) || 0; }
   async setSeedV(v) { await this.ctx.storage.put('brandsSeedV', v); }
+  // Small key-value store with expiry, for the Claude connector's sign-in records (strongly consistent, unlike KV)
+  async kget(k) { const v = await this.ctx.storage.get('kv:' + k); if (!v) return null; if (v.exp && v.exp < Date.now()) { await this.ctx.storage.delete('kv:' + k); return null; } return v.val; }
+  async kput(k, val, ttlSec) { await this.ctx.storage.put('kv:' + k, { val, exp: ttlSec ? Date.now() + ttlSec * 1000 : 0 }); }
+  async kdel(k) { return this.ctx.storage.delete('kv:' + k); }
+  async ktake(k) { const v = await this.kget(k); if (v !== null) await this.ctx.storage.delete('kv:' + k); return v; } // read once (auth codes, refresh tokens)
+  async klist(prefix) { const m = await this.ctx.storage.list({ prefix: 'kv:' + prefix }); const out = []; const now = Date.now(); for (const [k, v] of m) { if (v.exp && v.exp < now) { await this.ctx.storage.delete(k); continue; } out.push([k.slice(3), v.val]); } return out; }
+  async kdelPrefix(prefix) { const m = await this.ctx.storage.list({ prefix: 'kv:' + prefix }); await this.ctx.storage.delete([...m.keys()]); return m.size; }
   // Demo only: start the day from fresh sample data (visitors' edits last until the next day, Japan time)
   async demoDay() { return (await this.ctx.storage.get('demoDay')) || ''; }
   async resetDemo(text, day) {
@@ -49,7 +58,7 @@ export class Store extends DurableObject {
   }
 }
 // mode: 'real' | 'demo'. The demo store is a different Durable Object, so nothing in it can touch the real one.
-const store = (env, mode = 'real') => env.STORE.get(env.STORE.idFromName(mode === 'demo' ? 'demo' : 'main'));
+export const store = (env, mode = 'real') => env.STORE.get(env.STORE.idFromName(mode === 'demo' ? 'demo' : 'main'));
 const jstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 async function demoStore(env) {
   const st = store(env, 'demo'), day = jstDay();
@@ -66,13 +75,13 @@ const BACKUP_TTL = 60 * 60 * 24 * 90;
 const LOGIN_LIMIT = 10; // wrong tries per IP per 15 minutes
 
 const enc = new TextEncoder();
-const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+export const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
-async function hmac(secret, msg) {
+export async function hmac(secret, msg) {
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return b64url(await crypto.subtle.sign('HMAC', key, enc.encode(msg)));
 }
-function same(a, b) {
+export function same(a, b) {
   if (a.length !== b.length) return false;
   let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
@@ -97,9 +106,9 @@ async function signedIn(req, env) {
   return null;
 }
 
-const json = (code, obj) => new Response(JSON.stringify(obj), { status: code, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+export const json = (code, obj) => new Response(JSON.stringify(obj), { status: code, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
-function parseDataJs(text) {
+export function parseDataJs(text) {
   const k = text.indexOf('window.KAKEIBO_DATA');
   if (k < 0) throw new Error('not a Kakeibo data file');
   const body = text.slice(k);
@@ -126,10 +135,12 @@ async function handleKeys(req, env) {
     const l = await env.KV.list({ prefix: 'addkey:' });
     const keys = [];
     for (const k of l.keys) { const r = await env.KV.get(k.name, 'json'); if (r) keys.push(r); }
-    return json(200, { keys });
+    return json(200, { keys, connectors: await listConnectors(env) });
   }
   if (req.method !== 'POST') return json(405, { error: 'GET or POST' });
   let b; try { b = await req.json(); } catch (_) { return json(400, { error: 'bad json' }); }
+  // Claude connector sign-ins: {"action":"revoke-connector","id":"<id>"|"all"}
+  if (b.action === 'revoke-connector') return json(200, { ok: true, revoked: await revokeConnector(env, b.id) });
   const label = String(b.label || '').trim().slice(0, 40);
   if (!/^[\w .-]{1,40}$/.test(label)) return json(400, { error: 'label: letters, digits, space . - _' });
   const l = await env.KV.list({ prefix: 'addkey:' });
@@ -153,7 +164,7 @@ function dumpDataJs(d) {
 }
 const str = (v, n) => (v == null ? '' : String(v)).trim().slice(0, n);
 // Cleans one entry from /api/add. Only known fields pass; the server picks the id.
-function cleanEntry(e) {
+export function cleanEntry(e) {
   if (!e || typeof e !== 'object') throw new Error('entry must be an object');
   const date = str(e.date, 10), time = e.time ? str(e.time, 5) : null;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('date must be YYYY-MM-DD');
@@ -170,14 +181,19 @@ function cleanEntry(e) {
 async function handleAdd(req, env, ctx, who) {
   if (req.method !== 'POST') return json(405, { error: 'POST only' });
   let b; try { b = await req.json(); } catch (_) { return json(400, { error: 'bad json' }); }
-  const list = Array.isArray(b.expenses) ? b.expenses : [];
-  if (!list.length || list.length > 30) return json(400, { error: 'send 1 to 30 expenses' });
+  const r = await addEntries(env, ctx, b.expenses);
+  return json(r.code, r.body);
+}
+// Appends entries (never edits or deletes). Shared by /api/add and the Claude connector (/mcp). Returns {code, body}.
+export async function addEntries(env, ctx, list) {
+  list = Array.isArray(list) ? list : [];
+  if (!list.length || list.length > 30) return { code: 400, body: { error: 'send 1 to 30 expenses' } };
   let incoming;
-  try { incoming = list.map(cleanEntry); } catch (e) { return json(400, { error: e.message }); }
+  try { incoming = list.map(cleanEntry); } catch (e) { return { code: 400, body: { error: e.message } }; }
   for (let attempt = 0; attempt < 3; attempt++) {
     const st = store(env);
     const { text, ver } = await st.read();
-    if (text === null) return json(404, { error: 'no data yet' });
+    if (text === null) return { code: 404, body: { error: 'no data yet' } };
     const data = parseDataJs(text);
     const ids = new Set(data.expenses.map(x => x.id));
     const added = [], skipped = [];
@@ -191,18 +207,58 @@ async function handleAdd(req, env, ctx, who) {
       const row = { id, ...e };
       data.expenses.push(row); added.push(row);
     }
-    if (!added.length) return json(200, { ok: true, added, skipped });
+    if (!added.length) return { code: 200, body: { ok: true, added, skipped } };
     const out = dumpDataJs(data);
-    if (out.length > MAX_BYTES) return json(413, { error: 'data file full' });
+    if (out.length > MAX_BYTES) return { code: 413, body: { error: 'data file full' } };
     const r = await st.write(out, String(ver));
     if (!r.ok) continue; // someone saved in between: read again
     ctx.waitUntil((async () => {
       if (r.prev) await env.KV.put('backup:' + new Date().toISOString(), r.prev, { expirationTtl: BACKUP_TTL });
       await env.KV.put(DATA_KEY, out);
     })());
-    return json(200, { ok: true, added, skipped, version: r.ver });
+    return { code: 200, body: { ok: true, added, skipped, version: r.ver } };
   }
-  return json(409, { error: 'busy, try again' });
+  return { code: 409, body: { error: 'busy, try again' } };
+}
+// Changes or removes one past entry (Claude connector, after Aaron confirms). Returns {code, body}.
+export async function changeEntry(env, ctx, id, changes) {
+  id = String(id || '');
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const st = store(env);
+    const { text, ver } = await st.read();
+    if (text === null) return { code: 404, body: { error: 'no data yet' } };
+    const data = parseDataJs(text);
+    const i = data.expenses.findIndex(x => x.id === id);
+    if (i < 0) return { code: 404, body: { error: 'no entry with id ' + id } };
+    const before = data.expenses[i];
+    let after = null;
+    if (changes) {
+      try { after = { id, ...cleanEntry({ ...before, ...changes }) }; } catch (e) { return { code: 400, body: { error: e.message } }; }
+      if (after.kind !== 'transfer') delete after.to;
+      data.expenses[i] = after;
+    } else data.expenses.splice(i, 1);
+    const out = dumpDataJs(data);
+    const r = await st.write(out, String(ver));
+    if (!r.ok) continue;
+    ctx.waitUntil((async () => {
+      if (r.prev) await env.KV.put('backup:' + new Date().toISOString(), r.prev, { expirationTtl: BACKUP_TTL });
+      await env.KV.put(DATA_KEY, out);
+    })());
+    return { code: 200, body: { ok: true, before, after, version: r.ver } };
+  }
+  return { code: 409, body: { error: 'busy, try again' } };
+}
+// Entries (newest last), optionally filtered, plus the category and payment-method names in use.
+export async function recentEntries(env, n, f = {}) {
+  const { text } = await store(env).read();
+  if (text === null) return null;
+  const d = parseDataJs(text), all = d.expenses;
+  const q = String(f.query || '').toLowerCase();
+  const ex = all.filter(e => (!f.from || e.date >= f.from) && (!f.to || e.date <= f.to) &&
+    (!q || [e.merchant, e.note, e.category, e.method, e.id].some(v => String(v || '').toLowerCase().includes(q))));
+  const count = (k) => Object.entries(all.reduce((m, e) => (e[k] ? (m[e[k]] = (m[e[k]] || 0) + 1, m) : m), {})).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+  const cats = [...new Set([...Object.keys((d.budget && d.budget.categories) || {}), ...count('category')])];
+  return { total: all.length, matched: ex.length, expenses: ex.slice(-n), categories: cats, methods: count('method'), cards_with_balance: Object.keys(d.balances || {}) };
 }
 async function handleEntries(env, url) {
   const { text } = await store(env).read();
@@ -417,6 +473,8 @@ export default {
     if (path === '/logout') return new Response(null, { status: 303, headers: { Location: '/login', 'Set-Cookie': `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` } });
 
     if (!env.PASSCODE) return new Response('Kakeibo has no passcode set yet.', { status: 503 });
+    // Claude connector: its own OAuth sign-in and the /mcp endpoint (see mcp.js)
+    if (isMcpPath(path)) return handleMcpRoutes(req, env, ctx, url);
     // An add-only key reaches these two routes and nothing else.
     const addKey = await addOnlyKey(req, env);
     if (addKey) {
