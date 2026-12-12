@@ -110,7 +110,7 @@ export const json = (code, obj) => new Response(JSON.stringify(obj), { status: c
 
 export function parseDataJs(text) {
   const k = text.indexOf('window.KAKEIBO_DATA');
-  if (k < 0) throw new Error('not a Kakeibo data file');
+  if (k < 0) throw new Error('not an Orbit data file');
   const body = text.slice(k);
   const v = JSON.parse(body.slice(body.indexOf('{'), body.lastIndexOf('}') + 1));
   if (!v || typeof v !== 'object' || !Array.isArray(v.expenses)) throw new Error('missing expenses list');
@@ -272,8 +272,8 @@ function loginPage(msg = '') {
   return new Response(`<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d0d1a"><meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Kakeibo">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png"><link rel="icon" href="/favicon.ico" sizes="any"><title>Kakeibo</title>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Orbit">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png"><link rel="icon" href="/favicon.ico" sizes="any"><title>Orbit</title>
 <style>
 :root{--bg:#0b0b16;--card:#16162a;--line:#2a2a44;--ink:#f2f1fb;--ink3:#8e8ca8;--iris:#5B4FF5;--danger:#ff7a7a}
 *{box-sizing:border-box}html,body{margin:0;height:100%}
@@ -281,7 +281,7 @@ body{background:radial-gradient(60% 50% at 20% 0%,#2a2366 0%,transparent 70%),ra
 font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;display:grid;place-items:center;padding:16px}
 form{width:100%;max-width:340px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 24px;display:flex;flex-direction:column;gap:14px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:20px;letter-spacing:-.01em}
-.brand svg{width:28px;height:28px}
+.brand img{display:block;border-radius:8px}.brand .wordmark{display:block;color:var(--ink)}
 p{margin:0;color:var(--ink3);font-size:14px}
 input{font:inherit;font-size:17px;color:var(--ink);background:#0f0f1f;border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;letter-spacing:.08em}
 input:focus{outline:2px solid var(--iris);outline-offset:1px}
@@ -290,11 +290,11 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .err{color:var(--danger);font-size:14px}
 </style></head><body>
 <form method="post" action="/login">
-<div class="brand"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="12" width="3.2" height="8" rx="1.2" fill="#6FD3FF"/><rect x="10.4" y="7" width="3.2" height="13" rx="1.2" fill="#B7B4FF"/><rect x="16.8" y="4" width="3.2" height="16" rx="1.2" fill="#FF9A86"/></svg>Kakeibo</div>
+<div class="brand"><img src="/favicon-dark-192.png" alt="" width="34" height="34"><svg class="wordmark" viewBox="0 30 470 190" height="24" role="img" aria-label="Orbit"><g stroke="currentColor" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cx="60" cy="150" r="50"/><path d="M140,200 V100 M140,148 C140,116 160,101 188,103"/><path d="M222,48 V200"/><circle cx="272" cy="150" r="50"/><path d="M352,104 V200"/><path d="M410,64 V178 Q410,200 432,200 H446 M388,104 H444"/></g><circle cx="352" cy="62" r="15" fill="#8B80FF"/></svg></div>
 <p>Enter your passcode to open your expenses.</p>
 <input type="password" name="passcode" autocomplete="current-password" inputmode="text" autofocus required aria-label="Passcode">
 ${msg ? `<div class="err" role="alert">${msg}</div>` : ''}
-<button type="submit">Open Kakeibo</button>
+<button type="submit">Open Orbit</button>
 </form></body></html>`, { status: msg ? 401 : 200, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 
@@ -472,7 +472,7 @@ export default {
     if (path === '/login') return req.method === 'POST' ? handleLogin(req, env) : loginPage();
     if (path === '/logout') return new Response(null, { status: 303, headers: { Location: '/login', 'Set-Cookie': `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` } });
 
-    if (!env.PASSCODE) return new Response('Kakeibo has no passcode set yet.', { status: 503 });
+    if (!env.PASSCODE) return new Response('Orbit has no passcode set yet.', { status: 503 });
     // Claude connector: its own OAuth sign-in and the /mcp endpoint (see mcp.js)
     if (isMcpPath(path)) return handleMcpRoutes(req, env, ctx, url);
     // An add-only key reaches these two routes and nothing else.

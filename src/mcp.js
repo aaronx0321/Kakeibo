@@ -43,7 +43,7 @@ export async function handleMcpRoutes(req, env, ctx, url) {
   const p = url.pathname, o = url.origin;
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   if (p === '/.well-known/oauth-protected-resource' || p === '/.well-known/oauth-protected-resource/mcp')
-    return cj(200, { resource: o + '/mcp', authorization_servers: [o], scopes_supported: [SCOPE], bearer_methods_supported: ['header'], resource_name: 'Kakeibo' });
+    return cj(200, { resource: o + '/mcp', authorization_servers: [o], scopes_supported: [SCOPE], bearer_methods_supported: ['header'], resource_name: 'Orbit' });
   if (p.startsWith('/.well-known/oauth-authorization-server'))
     return cj(200, {
       issuer: o, authorization_endpoint: o + '/oauth/authorize', token_endpoint: o + '/oauth/token', registration_endpoint: o + '/oauth/register',
@@ -138,8 +138,8 @@ const METHODS = 'Suica, PayPay, PayPay Credit (Visa •8158), PayPay Credit (Mas
 const TOOLS = [
   {
     name: 'add_expenses',
-    title: 'Add expenses to Kakeibo',
-    description: "Log one or more of Aaron's expenses or top-ups in his Kakeibo expense tracker (JPY, Tokyo time). Only adds; it never edits or deletes. " +
+    title: 'Add expenses to Orbit',
+    description: "Log one or more of Aaron's expenses or top-ups in his Orbit expense tracker (JPY, Tokyo time). Only adds; it never edits or deletes. " +
       'An entry with the same date, time, merchant and amount as an existing one is skipped, so retrying is safe. Rules: amount is whole yen actually paid by card or cash ' +
       '(store points such as Yodobashi points are not spending: log only the card/cash part). A top-up or transfer between his own accounts uses kind "transfer", ' +
       'category "Transfer", method = where the money came from (e.g. SMBC) and to = the card topped up (e.g. FamiPay); transfers are not counted as spending. ' +
@@ -171,8 +171,8 @@ const TOOLS = [
   },
   {
     name: 'list_recent',
-    title: 'Find Kakeibo entries',
-    description: 'Show recent entries in Kakeibo (newest last) with their ids, optionally filtered by date range or a word (merchant, note, category, method). ' +
+    title: 'Find Orbit entries',
+    description: 'Show recent entries in Orbit (newest last) with their ids, optionally filtered by date range or a word (merchant, note, category, method). ' +
       'Also returns the category and payment-method names in use, so new entries match them. Use it to find the id before editing or deleting.',
     inputSchema: { type: 'object', additionalProperties: false, properties: {
       n: { type: 'integer', minimum: 1, maximum: 100, description: 'How many entries (default 15)' },
@@ -184,7 +184,7 @@ const TOOLS = [
   },
   {
     name: 'edit_expense',
-    title: 'Change a past Kakeibo entry',
+    title: 'Change a past Orbit entry',
     description: 'Change fields of one existing entry, found by id (use list_recent). BEFORE calling, show Aaron the entry as it is and the change you plan, ' +
       'and wait for him to say yes in chat; then call with confirmed: true. Never call it on your own initiative or to "fix" something he did not ask about. ' +
       'Only the fields you pass change. A backup of the previous data is kept.',
@@ -201,7 +201,7 @@ const TOOLS = [
   },
   {
     name: 'delete_expense',
-    title: 'Delete a past Kakeibo entry',
+    title: 'Delete a past Orbit entry',
     description: 'Remove one entry by id (use list_recent). BEFORE calling, show Aaron the entry and wait for him to say yes in chat; then call with confirmed: true. ' +
       'Never delete on your own initiative, e.g. to remove a duplicate he has not asked about. A backup of the previous data is kept.',
     inputSchema: { type: 'object', additionalProperties: false, required: ['id', 'confirmed'], properties: {
@@ -252,7 +252,7 @@ async function rpc(m, env, ctx) {
     case 'initialize': {
       const want = m.params && m.params.protocolVersion;
       return ok({ protocolVersion: VERSIONS.includes(want) ? want : VERSIONS[0], capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'kakeibo', title: 'Kakeibo', version: '1.0.0' },
+        serverInfo: { name: 'orbit', title: 'Orbit', version: '1.0.0' },
         instructions: "Aaron's personal expense tracker (JPY, Tokyo). Use add_expenses to log spending or top-ups he tells you about or sends receipts for; use list_recent to check names or duplicates. Edit or delete a past entry only after showing Aaron the change and getting his yes." });
     }
     case 'ping': return ok({});
@@ -291,22 +291,22 @@ function page(msg, ctx, status = 200) {
   const hidden = ctx ? ['client_id', 'redirect_uri', 'response_type', 'code_challenge', 'code_challenge_method', 'state', 'scope', 'resource']
     .filter(k => ctx.q[k] != null).map(k => `<input type="hidden" name="${k}" value="${esc(ctx.q[k])}">`).join('') : '';
   const body = ctx ? `<form method="post" action="/oauth/authorize">${hidden}
-<div class="brand"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="12" width="3.2" height="8" rx="1.2" fill="#6FD3FF"/><rect x="10.4" y="7" width="3.2" height="13" rx="1.2" fill="#B7B4FF"/><rect x="16.8" y="4" width="3.2" height="16" rx="1.2" fill="#FF9A86"/></svg>Connect to Kakeibo</div>
-<p><b>${esc(ctx.client.client_name)}</b> wants to add, read and change your Kakeibo expenses. It will ask you before changing or deleting a past entry.</p>
+<div class="brand"><img src="/favicon-dark-192.png" alt="" width="34" height="34">Connect to Orbit</div>
+<p><b>${esc(ctx.client.client_name)}</b> wants to add, read and change your Orbit expenses. It will ask you before changing or deleting a past entry.</p>
 <p class="small">You'll return to <b>${esc(ctx.host)}</b>.</p>
-<input type="password" name="passcode" autocomplete="current-password" autofocus aria-label="Passcode" placeholder="Kakeibo passcode">
+<input type="password" name="passcode" autocomplete="current-password" autofocus aria-label="Passcode" placeholder="Orbit passcode">
 ${msg ? `<div class="err" role="alert">${esc(msg)}</div>` : ''}
 <button type="submit">Allow</button><button type="submit" name="deny" value="1" class="ghost" formnovalidate>Cancel</button>
-</form>` : `<form><div class="brand">Kakeibo</div><div class="err" role="alert">${esc(msg)}</div></form>`;
+</form>` : `<form><div class="brand">Orbit</div><div class="err" role="alert">${esc(msg)}</div></form>`;
   return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0d0d1a"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><title>Connect to Kakeibo</title>
+<meta name="theme-color" content="#0d0d1a"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><title>Connect to Orbit</title>
 <style>
 :root{--bg:#0b0b16;--card:#16162a;--line:#2a2a44;--ink:#f2f1fb;--ink3:#8e8ca8;--iris:#5B4FF5;--danger:#ff7a7a}
 *{box-sizing:border-box}html,body{margin:0;height:100%}
 body{background:radial-gradient(60% 50% at 20% 0%,#2a2366 0%,transparent 70%),radial-gradient(50% 40% at 90% 10%,#123a55 0%,transparent 70%),var(--bg);color:var(--ink);
 font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;display:grid;place-items:center;padding:16px}
 form{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 24px;display:flex;flex-direction:column;gap:14px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:20px;letter-spacing:-.01em}.brand svg{width:28px;height:28px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:20px;letter-spacing:-.01em}.brand svg{width:28px;height:28px}.brand img{display:block;width:30px;height:30px;border-radius:8px}
 p{margin:0;color:var(--ink3);font-size:15px}p b{color:var(--ink);font-weight:600}.small{font-size:13px}
 input{font:inherit;font-size:17px;color:var(--ink);background:#0f0f1f;border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%}
 input:focus{outline:2px solid var(--iris);outline-offset:1px}
