@@ -3,7 +3,11 @@
 //   GET  /api/ping  -> {app:'kakeibo', where:'cloud'}
 //   GET  /data.js   -> the stored data file
 //   POST /api/save  -> replace the data file (previous copy kept as a backup for 90 days)
+//   GET  /api/entries?n=15 -> recent entries;  POST /api/add {expenses:[...]} -> append entries (never edits or deletes)
+//   /api/keys -> make, list or revoke add-only keys (main LOG_KEY only)
 // Secrets: PASSCODE, LOG_KEY, DEMO_PASSCODE (optional).
+// Add-only keys: KV 'addkey:<hash>' -> {label, at}. Such a key reaches only /api/entries and /api/add, and is
+// revoked on its own (delete its KV entry) without touching LOG_KEY or the passcode.
 // Storage: one Durable Object holds the data file (strongly consistent, so saves never read a stale copy).
 // Every save is also mirrored to KV ('data' + 'backup:<time>' for 90 days) as a backup.
 // Demo login: a second passcode (secret DEMO_PASSCODE, 'kakeibo-demo' until one is set) opens sample data kept in its
@@ -102,6 +106,110 @@ function parseDataJs(text) {
   const v = JSON.parse(body.slice(body.indexOf('{'), body.lastIndexOf('}') + 1));
   if (!v || typeof v !== 'object' || !Array.isArray(v.expenses)) throw new Error('missing expenses list');
   return v;
+}
+
+// ---- Add-only keys ----
+const keyHash = k => hmac('kakeibo-addkey-v1', k);
+async function addOnlyKey(req, env) {
+  const auth = req.headers.get('Authorization') || '';
+  if (!auth.startsWith('Bearer ka_')) return null;
+  const rec = await env.KV.get('addkey:' + (await keyHash(auth.slice(7))), 'json');
+  return rec ? rec.label : null;
+}
+const isMainKey = async (req, env) => {
+  const auth = req.headers.get('Authorization') || '';
+  return !!env.LOG_KEY && auth.startsWith('Bearer ') && same(await hmac('cmp', auth.slice(7)), await hmac('cmp', env.LOG_KEY));
+};
+async function handleKeys(req, env) {
+  if (!(await isMainKey(req, env))) return json(403, { error: 'main key only' });
+  if (req.method === 'GET') {
+    const l = await env.KV.list({ prefix: 'addkey:' });
+    const keys = [];
+    for (const k of l.keys) { const r = await env.KV.get(k.name, 'json'); if (r) keys.push(r); }
+    return json(200, { keys });
+  }
+  if (req.method !== 'POST') return json(405, { error: 'GET or POST' });
+  let b; try { b = await req.json(); } catch (_) { return json(400, { error: 'bad json' }); }
+  const label = String(b.label || '').trim().slice(0, 40);
+  if (!/^[\w .-]{1,40}$/.test(label)) return json(400, { error: 'label: letters, digits, space . - _' });
+  const l = await env.KV.list({ prefix: 'addkey:' });
+  const mine = [];
+  for (const k of l.keys) { const r = await env.KV.get(k.name, 'json'); if (r && r.label === label) mine.push(k.name); }
+  if (b.action === 'revoke') { for (const n of mine) await env.KV.delete(n); return json(200, { ok: true, revoked: mine.length }); }
+  if (b.action !== 'create') return json(400, { error: 'action: create or revoke' });
+  if (mine.length) return json(409, { error: 'label in use; revoke it first' });
+  const key = 'ka_' + b64url(crypto.getRandomValues(new Uint8Array(32)));
+  await env.KV.put('addkey:' + (await keyHash(key)), JSON.stringify({ label, at: new Date().toISOString() }));
+  return json(200, { ok: true, label, key });
+}
+// Same layout as log_expense.py: one key per line, one expense per line.
+function dumpDataJs(d) {
+  const lines = ['// Kakeibo data file. Saved ' + new Date().toISOString().slice(0, 19) + 'Z', 'window.KAKEIBO_DATA = {'];
+  for (const k of Object.keys(d)) if (k !== 'expenses') lines.push('  ' + JSON.stringify(k) + ': ' + JSON.stringify(d[k]) + ',');
+  lines.push('  "expenses": [');
+  d.expenses.forEach((e, i) => lines.push('    ' + JSON.stringify(e) + (i < d.expenses.length - 1 ? ',' : '')));
+  lines.push('  ]', '};');
+  return lines.join('\n') + '\n';
+}
+const str = (v, n) => (v == null ? '' : String(v)).trim().slice(0, n);
+// Cleans one entry from /api/add. Only known fields pass; the server picks the id.
+function cleanEntry(e) {
+  if (!e || typeof e !== 'object') throw new Error('entry must be an object');
+  const date = str(e.date, 10), time = e.time ? str(e.time, 5) : null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('date must be YYYY-MM-DD');
+  if (time && !/^\d{2}:\d{2}$/.test(time)) throw new Error('time must be HH:MM');
+  const amount = Number(e.amount);
+  if (!Number.isInteger(amount) || amount < 0 || amount > 10000000) throw new Error('amount must be whole yen');
+  const merchant = str(e.merchant, 80), category = str(e.category, 40), method = str(e.method, 40);
+  if (!merchant || !category || !method) throw new Error('merchant, category and method are required');
+  const kind = e.kind === 'transfer' ? 'transfer' : 'expense';
+  const out = { date, time, merchant, category, amount, method, note: str(e.note, 200), kind };
+  if (kind === 'transfer') { const to = str(e.to, 40); if (!to) throw new Error('a transfer needs "to"'); out.to = to; }
+  return out;
+}
+async function handleAdd(req, env, ctx, who) {
+  if (req.method !== 'POST') return json(405, { error: 'POST only' });
+  let b; try { b = await req.json(); } catch (_) { return json(400, { error: 'bad json' }); }
+  const list = Array.isArray(b.expenses) ? b.expenses : [];
+  if (!list.length || list.length > 30) return json(400, { error: 'send 1 to 30 expenses' });
+  let incoming;
+  try { incoming = list.map(cleanEntry); } catch (e) { return json(400, { error: e.message }); }
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const st = store(env);
+    const { text, ver } = await st.read();
+    if (text === null) return json(404, { error: 'no data yet' });
+    const data = parseDataJs(text);
+    const ids = new Set(data.expenses.map(x => x.id));
+    const added = [], skipped = [];
+    for (const e of incoming) {
+      const dup = data.expenses.find(x => x.date === e.date && x.merchant === e.merchant && Number(x.amount) === e.amount && (x.time || null) === e.time);
+      if (dup) { skipped.push(dup.id); continue; }
+      const base = 'e' + e.date.replace(/-/g, '');
+      let n = 1; while (ids.has(base + '-' + String(n).padStart(2, '0'))) n++;
+      const id = base + '-' + String(n).padStart(2, '0');
+      ids.add(id);
+      const row = { id, ...e };
+      data.expenses.push(row); added.push(row);
+    }
+    if (!added.length) return json(200, { ok: true, added, skipped });
+    const out = dumpDataJs(data);
+    if (out.length > MAX_BYTES) return json(413, { error: 'data file full' });
+    const r = await st.write(out, String(ver));
+    if (!r.ok) continue; // someone saved in between: read again
+    ctx.waitUntil((async () => {
+      if (r.prev) await env.KV.put('backup:' + new Date().toISOString(), r.prev, { expirationTtl: BACKUP_TTL });
+      await env.KV.put(DATA_KEY, out);
+    })());
+    return json(200, { ok: true, added, skipped, version: r.ver });
+  }
+  return json(409, { error: 'busy, try again' });
+}
+async function handleEntries(env, url) {
+  const { text } = await store(env).read();
+  if (text === null) return json(404, { error: 'no data yet' });
+  const ex = parseDataJs(text).expenses;
+  const n = Math.min(Math.max(parseInt(url.searchParams.get('n'), 10) || 15, 1), 200);
+  return json(200, { total: ex.length, expenses: ex.slice(-n) });
 }
 
 function loginPage(msg = '') {
@@ -309,10 +417,25 @@ export default {
     if (path === '/logout') return new Response(null, { status: 303, headers: { Location: '/login', 'Set-Cookie': `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` } });
 
     if (!env.PASSCODE) return new Response('Kakeibo has no passcode set yet.', { status: 503 });
+    // An add-only key reaches these two routes and nothing else.
+    const addKey = await addOnlyKey(req, env);
+    if (addKey) {
+      if (path === '/api/entries') return handleEntries(env, url);
+      if (path === '/api/add') return handleAdd(req, env, ctx, addKey);
+      return json(403, { error: 'this key can only add and show entries' });
+    }
     const mode = await signedIn(req, env);
     if (!mode) {
       if (path.startsWith('/api/') || path === '/data.js') return json(401, { error: 'sign in first' });
       return Response.redirect(url.origin + '/login', 303);
+    }
+
+    if (path === '/api/keys') return handleKeys(req, env);
+    if ((path === '/api/entries' || path === '/api/add') && mode === 'demo') return json(403, { error: 'demo session' });
+    if (path === '/api/entries') return handleEntries(env, url);
+    if (path === '/api/add') {
+      if (!(await isMainKey(req, env))) return json(403, { error: 'key only' });
+      return handleAdd(req, env, ctx, null);
     }
 
     if (path === '/api/ping') return json(200, { ok: true, app: 'kakeibo', where: 'cloud', ...(mode === 'demo' ? { demo: true } : {}) });
