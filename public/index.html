@@ -699,7 +699,11 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.025em}
 .crow-l .lsym{margin-top:1px}
 .crow .cn{display:block;font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crow-l b{display:block;font-size:17px;font-weight:600;letter-spacing:-.01em;color:var(--ink);line-height:1.3}
-.crow-l b em{color:var(--danger)!important;font-family:var(--font);font-style:normal;font-weight:400;font-size:11.5px;color:var(--ink-3);margin-left:8px;letter-spacing:0}
+.crow-l b em{display:block;white-space:normal;color:var(--danger)!important;font-family:var(--font);font-style:normal;font-weight:400;font-size:11.5px;line-height:1.35;margin:1px 0 0;letter-spacing:0}
+/* Narrow Categories tile (tablet half-width, small phones): slimmer column so names and amounts keep their room */
+.cats{container:cats tile/inline-size}
+@container cats (max-width:380px){.cbody{grid-template-columns:76px minmax(0,1fr);gap:14px}.ccol{border-radius:18px}.cseg span{top:10px;left:9px;font-size:20px}.cseg.major .ci{top:11px;right:7px;width:14px;height:14px}}
+@container cats (max-width:320px){.cbody{grid-template-columns:56px minmax(0,1fr);gap:12px}.cseg span{display:none}.cseg.major .ci{left:50%;right:auto;top:14px;margin:0 0 0 -8px}.crow-l{gap:8px}.crow-l b{font-size:15.5px}.crow-r b{font-size:17px}}
 .crow-r{text-align:right;flex:none;display:flex;flex-direction:column;align-items:flex-end}
 .crow-r b{font-family:var(--numfont);font-size:20px;font-weight:600;line-height:1.15;letter-spacing:-.02em;color:var(--ink)}
 .crow-r b small{font-size:.6em;margin-left:1px;color:var(--ink-3);font-weight:600}
@@ -729,7 +733,6 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.025em}
   .ccol{border-radius:18px}
   .cseg span{top:10px;left:10px}
   .cseg span{font-size:22px}
-  .crow-l b em{display:block;margin-left:0}
 }
 
 /* Category column: icons + hover card */
@@ -855,6 +858,34 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.025em}
 .size-s .h-stats{display:none}
 .recent.size-m .row .who small>span:nth-child(n+3){display:none}
 
+
+/* Narrow tiles (small sizes, tablet half-widths, 4-up desktop rows): wrap or restack instead of cutting text */
+.bento>.tile:not(.cats){container:tile/inline-size}
+@container tile (max-width:300px){
+  .tile .kv span,.tile .kv span em{white-space:normal;overflow:visible;text-overflow:clip}
+  .tile .kv div{gap:8px}
+  .tile .row .who b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.3;overflow-wrap:anywhere}
+  .tile .row{grid-template-columns:32px minmax(0,1fr) auto;gap:10px}
+  .tile .row .mark{width:32px;height:32px;border-radius:10px}
+  .tile .row.stop{grid-template-columns:12px 32px minmax(0,1fr) auto;gap:8px;padding:9px 2px 9px 0}
+  .tile .row.stop .t{display:none}
+  .tile .m-row{grid-template-columns:40px minmax(0,1fr) auto;gap:4px 10px}
+  .tile .m-row .cc{width:40px}
+  .tile .m-row .nm{grid-column:2/4;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+  .tile .m-row b{grid-column:3;grid-row:2;font-size:13px}
+  .tile .m-row .track{grid-column:2/3;grid-row:2}
+  .tile .up{grid-template-columns:32px minmax(0,1fr) auto;gap:10px}
+  .tile .up .mark{width:32px;height:32px;border-radius:10px}
+  .tile .up .who small{white-space:normal}
+  .tile .up .who b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.3}
+}
+@container tile (max-width:220px){
+  .tile .up{grid-template-columns:28px minmax(0,1fr);gap:2px 10px}
+  .tile .up .mark{grid-row:1/3;width:28px;height:28px;border-radius:9px}
+  .tile .up .val{grid-column:2;text-align:left;display:flex;flex-wrap:wrap;gap:0 6px;align-items:baseline}
+  .tile .up .val small{display:inline}
+}
+.m-foot{flex-wrap:wrap}.m-foot .m-more{white-space:nowrap}
 /* Coming up */
 .mtrack{position:relative;height:28px;margin:4px 2px 12px}
 .mtrack::before{content:"";position:absolute;left:0;right:0;top:9px;height:6px;border-radius:6px;background:var(--card-3)}
@@ -918,7 +949,7 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.025em}
 body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);z-index:40;pointer-events:none;background:color-mix(in srgb,var(--canvas-a) 80%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 #sync-now svg{transition:transform .6s ease}
 #sync-now.spin svg{transform:rotate(360deg)}
-@media (max-width:640px){#sync-now span{display:none}#sync-now{padding:0 11px}.top{flex-wrap:nowrap;gap:8px}.title-wrap{min-width:0;flex:1}.title-row{gap:8px}.top h1{font-size:clamp(19px,6.2vw,26px);white-space:nowrap}.top-r{flex-wrap:nowrap;gap:6px;flex:none}.top-r .btn{height:36px;padding:0 9px}}
+@media (max-width:640px){#sync-now span{display:none}#sync-now{padding:0 11px}.top{flex-wrap:nowrap;gap:8px}.title-wrap{min-width:0;flex:1}.title-row{gap:8px}.title-wrap{container-type:inline-size}.title-row{min-width:0}.top h1{font-size:clamp(17px,calc((100cqi - 66px) / 7.7),26px);white-space:nowrap}.top .stepper{flex:none}.top-r{gap:4px!important}.top-r .btn{padding:0 8px!important}.top-r{flex-wrap:nowrap;gap:6px;flex:none}.top-r .btn{height:36px;padding:0 9px}}
 
 /* Phones: one tile per row. Sizes (S/M/L) only matter on wider screens, so their picker is hidden here. */
 @media (max-width:640px){
@@ -1872,7 +1903,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-12.67';
+const BUILD = '2026-12-14.68';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
