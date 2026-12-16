@@ -1127,6 +1127,86 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
   .sheet{max-height:calc(100vh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
 }
 @media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
+
+/* ---------- Home redesign (BUILD .70) ---------- */
+/* Contrast: tertiary text and status colours reach WCAG AA (4.5:1) on cards in both themes */
+:root{--ink-3:#736B5E;--ok:#0B7D40;--warn:#A15808;--tab-on:var(--ink)}
+:root[data-theme="dark"]{--ink-3:#8589A3;--ok:#12A150;--warn:#D97706;--tab-on:#B4AEFF}
+
+/* Hero: amount, then one budget meter whose caption says whether the month is OK */
+.spend .big{margin-top:4px}
+.bmeter{display:flex;flex-direction:column;gap:7px;margin:12px 0 2px}
+.bm-track{position:relative;height:8px;border-radius:8px;background:color-mix(in srgb,var(--pine-ink) 14%,transparent)}
+.bm-fill{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:var(--pine-ink);min-width:8px}
+.bm-ahead{position:absolute;top:0;bottom:0;border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--warn) 85%,var(--pine-ink))}
+:root:not([data-theme="dark"]) .bm-ahead{background:var(--warn)}
+.bmeter.bad .bm-fill{background:color-mix(in srgb,var(--danger) 80%,var(--pine-ink))}
+.bm-pace{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:2px;background:var(--pine-ink);box-shadow:0 0 0 2px color-mix(in srgb,var(--pine) 70%,transparent)}
+.bm-cap{display:flex;justify-content:space-between;align-items:baseline;gap:6px 12px;flex-wrap:wrap;font-family:var(--font);font-size:13.5px;color:var(--pine-dim)}
+.bm-cap b{font-family:var(--numfont);font-weight:600;color:var(--pine-ink);letter-spacing:-.01em}
+.bm-say{font-weight:600;white-space:nowrap}
+.bmeter.ok .bm-say{color:color-mix(in srgb,var(--ok) 70%,var(--pine-ink))}
+.bmeter.warn .bm-say{color:color-mix(in srgb,var(--warn) 78%,var(--pine-ink))}
+.bmeter.bad .bm-say{color:color-mix(in srgb,var(--danger) 75%,var(--pine-ink))}
+.bm-sub{font-family:var(--font);font-size:12.5px;color:var(--pine-dim)}
+.spend .spark{height:52px;margin:4px 0 2px}
+.spend-foot b.over{color:color-mix(in srgb,var(--warn) 70%,var(--pine-ink))}
+:root:not([data-theme="dark"]) .bmeter.ok .bm-say{color:var(--ok)}
+:root:not([data-theme="dark"]) .bmeter.warn .bm-say,:root:not([data-theme="dark"]) .spend-foot b.over{color:var(--warn)}
+:root:not([data-theme="dark"]) .bmeter.bad .bm-say{color:var(--danger)}
+
+/* Desktop rows add up to twelve columns, so the grid has no holes */
+.methods,.wallets,.signals{grid-column:span 4}
+.merchants,.upcoming{grid-column:span 6}
+@media (max-width:1180px){.methods,.wallets,.signals,.merchants{grid-column:span 6}.upcoming{grid-column:span 12}}
+
+/* Phone */
+@media (max-width:640px){
+  /* One heading size for every tile (iOS headline), and a bit more room between tiles */
+  h2,.avg>.label,.budget>.label{font-size:17px;letter-spacing:-.015em}
+  .tile-h{margin-bottom:12px}
+  .tile-h .sub{font-size:13px}
+  .spend{padding:20px 20px 18px}
+  .spend .big{font-size:52px}
+  .spend .spark{height:44px}
+  .spend-foot{padding-top:12px}
+  .spend-foot b{font-size:16.5px}
+  /* Budget keeps its title on phones, so the pair reads as two labelled tiles */
+  .budget:not(.size-m):not(.size-l)>.label{position:static;width:auto;height:auto;overflow:visible;clip:auto}
+  .budget .gauge{max-width:150px;margin:auto}
+  /* The hero now carries the budget (meter, what is left, pace, per day), so on phones the gauge tile
+     would only repeat it. It comes back if the Spending tile is hidden. */
+  .bento:not(.editing)>.tile.budget[class]{display:none}
+  .bento:not(.editing):has(>.spend[hidden])>.tile.budget[class]{display:flex}
+  /* Average per day: full width, three windows side by side */
+  .bento>.tile.avg[class]{grid-column:1/-1}
+  .avg3{flex-direction:row;margin-top:12px}
+  .a3{flex:1 1 0;min-width:0;flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:3px;padding:2px 12px;border-bottom:0;border-left:1px solid var(--line)}
+  .a3:first-child{border-left:0;padding-left:0}.a3:last-child{padding-right:0}
+  .a3 b{order:-1;font-size:20px}
+  .a3 span{font-size:13px;color:var(--ink-2)}
+  .a3 em{white-space:normal;font-size:12px;line-height:1.35;margin-top:2px}
+  /* Touch targets: at least 44pt, drawn smaller where the design needs it */
+  .stepper button,.top-r .btn,.seg button,.link,.wk button{position:relative}
+  .stepper button::after,.top-r .btn::after,.seg button::after,.link::after,.wk button::after{content:"";position:absolute;inset:50% auto auto 50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+  .stepper button{width:32px;height:32px}
+  .top-r .btn{height:38px;min-width:38px;border-radius:12px}
+  .seg button{padding:7px 13px}
+  .link{padding:6px 0}
+
+  /* Tab bar: a floating glass capsule with the sections, and a round Add button in thumb reach */
+  .tabbar{left:max(14px,env(safe-area-inset-left,0px));right:max(14px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));padding:0;gap:10px;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;align-items:stretch}
+  .tabbar::before{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(96px + env(safe-area-inset-bottom,0px));z-index:-1;pointer-events:none;background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--canvas-mid) 92%,transparent) 62%)}
+  .tabbar .tabs{flex:1;min-width:0;display:flex;gap:2px;padding:4px;height:62px;box-sizing:border-box;border-radius:31px;background:color-mix(in srgb,var(--card) 70%,transparent);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);border:1px solid var(--glass-edge,rgba(255,255,255,.09));box-shadow:inset 0 1px 0 var(--sheen-edge),0 12px 32px -12px rgba(0,0,0,.45)}
+  .tabbar .tb{flex:1;min-width:0;border-radius:27px;padding:0;justify-content:center;gap:3px;font-size:10.5px;font-weight:600;letter-spacing:.01em;color:var(--ink-2)}
+  .tabbar .tb svg{width:22px;height:22px}
+  .tabbar .tb[aria-current="page"]{background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--tab-on);box-shadow:none}
+  .tabbar .add{flex:none;width:62px;height:62px;padding:0;border-radius:50%;box-shadow:0 12px 28px -10px var(--primary-shadow),inset 0 1px 0 rgba(255,255,255,.25)}
+  .tabbar .add svg{width:24px;height:24px}
+  .toast{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+}
+:root:not([data-theme="dark"]){--glass-edge:rgba(70,52,24,.12)}
+@media (prefers-reduced-transparency:reduce) and (max-width:640px){.tabbar{background:none!important}.tabbar .tabs{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--card)!important}}
 </style>
 </head>
 <body>
@@ -1250,10 +1330,12 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
 </div>
 
 <nav class="tabbar" aria-label="Sections">
+  <div class="tabs">
   <button class="tb" data-view="overview" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="9" rx="2"/><rect x="13.5" y="3.5" width="7" height="5" rx="2"/><rect x="13.5" y="11.5" width="7" height="9" rx="2"/><rect x="3.5" y="15.5" width="7" height="5" rx="2"/></svg>Overview</button>
   <button class="tb" data-view="ledger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>Ledger</button>
   <button class="tb" data-view="budgets"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6" stroke-linecap="round"/></svg>Budgets</button>
-  <button class="add" id="add-bar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add expense</button>
+  </div>
+  <button class="add" id="add-bar" aria-label="Add expense" title="Add expense"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 </nav>
 
 <div class="scrim" id="cd-scrim" hidden>
@@ -1689,7 +1771,7 @@ function renderWallets() {
       return `<div class="w-row${low ? ' low' : ''}" data-card="${esc(w.k)}" role="button" tabindex="0" aria-label="${esc(w.k)}: ${w.b ? 'balance ' + yen(w.b.now) : 'no balance yet'}. Show details">
         ${payCard(w.k)}
         <div class="w-info">
-          ${w.b ? `<span class="bal num">${yen(w.b.now)}${low ? '<small>Running low</small>' : '<small>Left</small>'}</span>` : '<span class="bal set">Add balance</span>'}
+          ${w.b ? `<span class="bal num">${yen(w.b.now)}${low ? '<small>Running low</small>' : '<small>left</small>'}</span>` : '<span class="bal set">Add balance</span>'}
           <span class="sp num">${w.sp ? `${yen(w.sp)} spent` : `Unused in ${mon}`}</span>
         </div>
       </div>`; }).join('')}</div>` : '<div class="empty">No prepaid or IC cards yet.</div>'}`;
@@ -1914,7 +1996,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-16.69';
+const BUILD = '2026-12-16.70';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -2243,19 +2325,34 @@ function renderOverview() {
   const mix = byCat(spend).filter(c => c[1] > 0).slice(0, 6);
   const wash = total > 0 && mix.length ? mix.map(([c, v], i) => { const r = Math.round(38 + Math.sqrt(v / total) * 70), col = catColor(c);
     return `radial-gradient(${r}% ${Math.round(r * 1.15)}% at ${WASH_AT[i][0]}% ${WASH_AT[i][1]}%, ${col}cc 0%, ${col}00 70%)`; }).join(',') : '';
+  // Budget meter: day-to-day spending against the budget, with a notch where an even pace would be today.
+  // Its caption is the one line that answers "am I OK this month?"
+  const isNow = ymOf(today) === ym, hLeft = B - total, hExp = B && el ? B * el / D : 0;
+  const hDaysLeft = Math.max(D - el + (el ? 1 : 0), 1);
+  const perDayLeft = B && isNow && hLeft > 0 ? hLeft / hDaysLeft : 0;
+  const hState = !B ? '' : total > B ? 'bad' : isNow && el && total > hExp * 1.05 ? 'warn' : 'ok';
+  const hSay = !B ? '' : total > B ? `${yen(total - B)} over budget` : hState === 'warn' ? `${yen(total - hExp)} ahead of pace` : isNow ? (total < hExp * 0.95 ? `${yen(hExp - total)} under pace` : 'On pace') : 'Inside budget';
+  const dayTxt = el ? `Day ${el} of ${D}` : `${D} days`, fixTxt = plan.fixed ? `fixed costs of ${yen(plan.fixed)} kept apart` : '';
+  const bmeter = B ? `<div class="bmeter ${hState}">
+      <div class="bm-track" role="meter" aria-valuemin="0" aria-valuemax="${Math.round(B)}" aria-valuenow="${Math.round(Math.min(total, B))}" aria-label="Budget used: ${esc(yen(total))} of ${esc(yen(B))}">
+        <i class="bm-fill" style="width:${Math.min(total / B * 100, 100).toFixed(1)}%"></i>${hState === 'warn' ? `<i class="bm-ahead" style="left:${(hExp / B * 100).toFixed(1)}%;width:${((Math.min(total, B) - hExp) / B * 100).toFixed(1)}%" title="${esc(yen(total - hExp))} ahead of an even pace"></i>` : ''}${isNow && el ? `<i class="bm-pace" style="left:${Math.min(el / D * 100, 100).toFixed(1)}%" title="Where an even pace would be today"></i>` : ''}
+      </div>
+      <div class="bm-cap num"><span>${hLeft >= 0 ? `<b>${yen(hLeft)}</b> left of ${yen(B)}` : `<b>${yen(B)}</b> budget`}</span><span class="bm-say">${hSay}</span></div>
+      <div class="bm-sub num">${dayTxt}${fixTxt ? ' · ' + fixTxt : ''}</div>
+    </div>` : `<div class="spend-meta num"><span>${dayTxt}</span>${plan.fixed ? `<span>Fixed costs of ${yen(plan.fixed)} not included</span>` : ''}</div>`;
   $('#t-spend').classList.toggle('washed', !!wash);
   $('#t-spend').innerHTML = (wash ? `<div class="wash" aria-hidden="true" style="background:${wash}"></div><div class="veil" aria-hidden="true"></div>` : '') + `
     <div class="spend-top"><span class="label">Spent in ${esc(MONTHS[+ym.slice(5) - 1])}</span>${pill ? `<span class="pill num"${cTot ? ` title="Compared with ${esc(W.long)}: ${esc(yen(prevSame))}"` : ''}>${cTot ? pill : esc(pill)}</span>` : ''}</div>
     <div class="big num" aria-label="${esc(yen(total))}"><small>¥</small>${Math.round(total).toLocaleString('en-US')}</div>
-    <div class="spend-meta num"><span>${el ? `Day ${el} of ${D}` : `${D} days`}</span>${plan.fixed ? `<span>Fixed costs of ${yen(plan.fixed)} not included</span>` : ''}</div>
+    ${bmeter}
     <svg class="spark" viewBox="0 0 300 66" preserveAspectRatio="none" aria-hidden="true">
       <defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--spark-fill)"/><stop offset="1" style="stop-color:var(--spark-fill);stop-opacity:0"/></linearGradient></defs>
       ${pace}${area ? `<path d="${area}" fill="url(#sg)"/>` : ''}${line ? `<path d="${line}" stroke="var(--spark)" stroke-width="2" fill="none" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>` : ''}
     </svg>
     <div class="spend-foot">
       <div><span>${todayTotal === null ? 'Top-ups' : 'Today'}</span><b class="num">${todayTotal === null ? yen(sum(xfer)) : yen(todayTotal)}</b></div>
-      <div><span>Month-end pace</span><b class="num">${yen(projected)}</b></div>
-      ${W.ok ? `<div><span>${esc(W.short)}</span><b class="num">${yen(prevSame)}</b></div>` : WK ? `<div><span>This week</span><b class="num">${yen(WK.cur)}</b></div>` : `<div><span>Last month</span><b class="num">${prev ? yen(prev) : '—'}</b></div>`}
+      ${perDayLeft ? `<div><span>Left per day</span><b class="num">${yen(perDayLeft)}</b></div>` : W.ok ? `<div><span>${esc(W.short)}</span><b class="num">${yen(prevSame)}</b></div>` : `<div><span>Last month</span><b class="num">${prev ? yen(prev) : '—'}</b></div>`}
+      <div><span>${el && el < D ? 'Month-end pace' : 'Month total'}</span><b class="num${B && projected > B ? ' over' : ''}">${yen(projected)}</b></div>
     </div>`;
 
   // Average tile
@@ -2402,9 +2499,9 @@ function renderOverview() {
   if (cats.length) sig.push(`<b>${esc(cats[0][0])}</b> takes <b class="num">${(cats[0][1] / total * 100).toFixed(0)}%</b> of this month's spending.`);
   if (B && el && el < D) sig.push(total > expected ? `At this pace the month ends near <b class="num">${yen(projected)}</b>, which is <b class="num">${yen(projected - B)}</b> over budget.` : `At this pace the month ends near <b class="num">${yen(projected)}</b>, inside your <b class="num">${yen(B)}</b> budget.`);
   const merch = groupBy(spend, merchantKey);
-  const repeat = merch.find(m => m.n > 1);
-  if (repeat) sig.push(`<b>${esc(repeat.k)}</b> appears <b class="num">${repeat.n}</b> times for <b class="num">${yen(repeat.total)}</b> in total.`);
-  if (methods.length && methods[0].k !== 'Not recorded') sig.push(`Most money moves through <b>${esc(methods[0].k)}</b> (<b class="num">${yen(methods[0].total)}</b>).`);
+  const repeat = merch.slice().sort((a, b) => b.total - a.total).find(m => m.n >= 3);
+  // A merchant you keep going back to is worth knowing only once it adds up
+  if (repeat && repeat.n >= 3 && repeat.total >= 3000) sig.push(`<b>${esc(repeat.k)}</b>: <b class="num">${repeat.n}</b> visits this month, <b class="num">${yen(repeat.total)}</b> in total.`);
   const small = spend.filter(e => e.amount < 1000);
   if (small.length >= 3) sig.push(`<b class="num">${small.length}</b> purchases under ¥1,000 add up to <b class="num">${yen(sum(small))}</b>.`);
   $('#t-signals').innerHTML = `
