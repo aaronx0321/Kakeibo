@@ -943,6 +943,17 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.025em}
 /* Round 2: one heading style for every tile */
 .avg>.label,.budget>.label{font-size:15.5px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
 .avg .stat-big{margin-top:10px}
+/* Average per day: this week / past 15 days / this month */
+.avg3{display:flex;flex-direction:column;margin-top:10px}
+.a3{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.a3:last-child{border-bottom:0}
+.a3 span{min-width:0;font-size:13px;color:var(--ink-2)}
+.a3 em{display:block;font-style:normal;font-size:11.5px;color:var(--ink-3);margin-top:1px}
+.a3 em .trend{margin-right:3px}
+.a3 b{font-family:var(--numfont);font-size:19px;font-weight:600;letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+.avg .avg-more{display:none}
+.avg.size-m .avg-more{display:block;margin-top:auto}
+@container tile (max-width:230px){.a3{flex-direction:column;align-items:flex-start;gap:2px;padding:9px 0}.a3 b{order:-1;font-size:20px}.a3 span{font-size:12.5px}}
 @media (max-width:640px){.spend-meta span:nth-child(3){flex-basis:100%;padding-left:0}.spend-meta span:nth-child(3)::before{display:none}}
 
 /* Home-screen app: keep the status bar readable when content scrolls under it */
@@ -1903,7 +1914,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-14.68';
+const BUILD = '2026-12-16.69';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -2267,8 +2278,28 @@ function renderOverview() {
   const days = el || D, wkd = { we: [0, 0], wd: [0, 0] };
   for (let d = 1; d <= days; d++) { const wd = new Date(ym + '-' + pad(d) + 'T00:00:00Z').getUTCDay(), k = wd === 0 || wd === 6 ? 'we' : 'wd'; wkd[k][0] += byDay.get(d) || 0; wkd[k][1]++; }
   const weA = wkd.we[1] ? wkd.we[0] / wkd.we[1] : 0, wdA = wkd.wd[1] ? wkd.wd[0] / wkd.wd[1] : 0;
-  $('#t-avg').innerHTML = `
-    <div class="label">Average per day</div>
+  // Current month: three windows side by side (this week, past 15 days, this month), each an average per day.
+  // Today counts as a day, as in "Day 16 of 31". The extra rows (busiest day, weekends) only show at size M.
+  let avgBody;
+  if (todayN) {
+    const mon = mondayOf(today), wn = (new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7 + 1;
+    let first = today; for (const e of daily) if (e.date < first) first = e.date;
+    const span = (a, n) => { const from = a < first ? first : a; return Math.max(Math.round((Date.parse(today) - Date.parse(from)) / 864e5) + 1, 1); };
+    const f15 = addDays(today, -14), n15 = Math.min(span(f15), 15), n7 = Math.min(span(mon), wn);
+    const avgWk = sum(daily.filter(e => inWin(e, [mon, today]))) / n7, avg15 = sum(daily.filter(e => inWin(e, [f15, today]))) / n15;
+    const wkSub = WK && WK.c && WK.days === wn ? `${dlHTML(WK.c)}${WK.c.dir ? WK.say : 'as last week'}` : `${n7} day${n7 === 1 ? '' : 's'} so far`;
+    const moSub = perB ? `<span class="trend ${gap > 0 ? 't-up' : 't-down'}">${yen(Math.abs(gap))}</span>${gap > 0 ? 'over' : 'under'} budget` : `${el} of ${D} days`;
+    const row = (k, v, sub, tip) => `<div class="a3"${tip ? ` title="${esc(tip)}"` : ''}><span>${k}<em class="num">${sub}</em></span><b class="num">${yen(v)}</b></div>`;
+    avgBody = `<div class="avg3">
+      ${row('This week', avgWk, wkSub, WK && WK.c && WK.days === wn ? `This week ${yen(WK.cur)}, same days last week ${yen(WK.base)}` : '')}
+      ${row('Past 15 days', avg15, `${esc(shortDay(addDays(today, -(n15 - 1))))} to today`, '')}
+      ${row('This month', perDay, moSub, perB ? `Budget per day ${yen(perB)}` : '')}
+    </div>
+    <div class="kv avg-more">
+      <div><span>Busiest day<em class="num">${busiest ? esc(shortDay(ym + '-' + pad(busiest[0]))) + (busyCat ? ', mostly ' + esc(busyCat[0]) : '') : 'None yet'}</em></span><b class="num">${busiest ? yen(busiest[1]) : '—'}</b></div>
+      ${wkd.we[1] && wkd.wd[1] ? `<div><span>Weekends<em class="num">${yen(wdA)} a day on weekdays</em></span><b class="num">${yen(weA)}</b></div>` : ''}
+    </div>`;
+  } else avgBody = `
     <div class="stat-big num">${yen(perDay)}</div>
     ${avgD}
     <div class="kv">
@@ -2276,6 +2307,7 @@ function renderOverview() {
       <div><span>Busiest day<em class="num">${busiest ? esc(shortDay(ym + '-' + pad(busiest[0]))) + (busyCat ? ', mostly ' + esc(busyCat[0]) : '') : 'None yet'}</em></span><b class="num">${busiest ? yen(busiest[1]) : '—'}</b></div>
       ${wkd.we[1] && wkd.wd[1] ? `<div><span>Weekends<em class="num">${yen(wdA)} a day on weekdays</em></span><b class="num">${yen(weA)}</b></div>` : ''}
     </div>`;
+  $('#t-avg').innerHTML = `<div class="label">Average per day</div>${avgBody}`;
 
   // Budget tile: fixed costs set aside first, then day-to-day spending against the rest
   const left = B - total;
