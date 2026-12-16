@@ -1206,6 +1206,29 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
 }
 :root:not([data-theme="dark"]){--glass-edge:rgba(70,52,24,.12)}
 @media (prefers-reduced-transparency:reduce) and (max-width:640px){.tabbar{background:none!important}.tabbar .tabs{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--card)!important}}
+
+/* Hero trajectory (BUILD .72): month so far, where this pace lands, and the budget ceiling */
+.traj{margin:34px 0 4px}
+.tj-plot{position:relative;height:84px}
+.tj-plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.tj-l{fill:none;stroke:var(--spark);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}
+.tj-p{fill:none;stroke:var(--spark);stroke-width:1.75;stroke-dasharray:2 5;stroke-linecap:round;opacity:.75}
+.traj.over .tj-p{stroke:color-mix(in srgb,var(--warn) 80%,var(--pine-ink));opacity:1}
+.tj-b{stroke:var(--pine-ink);stroke-opacity:.28;stroke-width:1}
+.tj-bl{position:absolute;left:0;transform:translateY(-100%);padding-bottom:3px;font-family:var(--font);font-size:11.5px;font-weight:500;color:var(--pine-dim)}
+.tj-now,.tj-end{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%}
+.tj-now{background:var(--spark);box-shadow:0 0 0 4px color-mix(in srgb,var(--spark) 25%,transparent)}
+.tj-end{background:transparent;box-shadow:inset 0 0 0 2px var(--spark);margin-left:-9px}
+.traj.over .tj-end{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--warn) 80%,var(--pine-ink))}
+.tj-el{position:absolute;right:0;transform:translateY(calc(-100% - 8px));text-align:right;font-size:12.5px;font-weight:600;color:var(--pine-ink);white-space:nowrap;line-height:1.2}
+.traj.over .tj-el{color:color-mix(in srgb,var(--warn) 78%,var(--pine-ink))}
+.tj-el small{display:block;font-family:var(--font);font-size:11px;font-weight:500;color:var(--pine-dim)}
+.tj-x{position:relative;display:flex;justify-content:space-between;margin-top:7px;font-size:11px;color:var(--pine-dim)}
+.tj-t{position:absolute;transform:translateX(-50%);color:var(--pine-ink);font-weight:600}
+:root:not([data-theme="dark"]) .traj.over .tj-p{stroke:var(--warn)}
+:root:not([data-theme="dark"]) .traj.over .tj-end{box-shadow:inset 0 0 0 2px var(--warn)}
+:root:not([data-theme="dark"]) .traj.over .tj-el{color:var(--warn)}
+@media (max-width:640px){.tj-plot{height:76px}}
 </style>
 </head>
 <body>
@@ -1995,7 +2018,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-16.71';
+const BUILD = '2026-12-16.72';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -2319,6 +2342,43 @@ function renderOverview() {
   }
   const pace = B && upto ? `<path d="M0 ${sy(0)} L${sx(upto).toFixed(1)} ${sy(B * upto / D).toFixed(1)}" stroke="var(--spark-pace)" stroke-width="1.5" stroke-dasharray="4 4" fill="none" vector-effect="non-scaling-stroke"/>` : '';
   const endDot = cum.length ? `<circle cx="${sx(cum.length).toFixed(1)}" cy="${sy(run).toFixed(1)}" r="3.5" fill="var(--spark)"/>` : '';
+  // Trajectory: the month so far as a smooth line, a dashed line to where this pace ends the month,
+  // and the budget as a ceiling. Labels sit in HTML so they stay sharp at any width.
+  let traj = '';
+  if (cum.length) {
+    const showProj = ymOf(today) === ym && el && el < D, endV = showProj ? projected : run;
+    const yMax = Math.max(B || 0, endV, run, 1) * 1.14, TW = 300, TH = 80;
+    const X = d => (d - 1) / Math.max(D - 1, 1) * TW, Y = v => TH - v / yMax * TH;
+    const pts = [[X(1), Y(0)], ...cum.map((v, i) => [X(i + 1), Y(v)])];
+    if (pts.length > 1 && pts[1][0] === pts[0][0]) pts.shift();
+    // Monotone cubic (Fritsch–Carlson): smooth, and never dips, since a running total only goes up
+    const mono = P => { if (P.length < 2) return `M${P[0][0]} ${P[0][1]}`; const n = P.length, dx = [], m = [], t = [];
+      for (let i = 0; i < n - 1; i++) { dx[i] = P[i + 1][0] - P[i][0]; m[i] = (P[i + 1][1] - P[i][1]) / (dx[i] || 1); }
+      t[0] = m[0]; t[n - 1] = m[n - 2];
+      for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : 3 * (dx[i - 1] + dx[i]) / ((2 * dx[i] + dx[i - 1]) / m[i - 1] + (dx[i] + 2 * dx[i - 1]) / m[i]);
+      let d = `M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`;
+      for (let i = 0; i < n - 1; i++) { const h = dx[i] / 3; d += ` C${(P[i][0] + h).toFixed(1)} ${(P[i][1] + t[i] * h).toFixed(1)} ${(P[i + 1][0] - h).toFixed(1)} ${(P[i + 1][1] - t[i + 1] * h).toFixed(1)} ${P[i + 1][0].toFixed(1)} ${P[i + 1][1].toFixed(1)}`; }
+      return d; };
+    const curve = mono(pts), lastX = pts[pts.length - 1][0], lastY = Y(run);
+    const over = B && endV > B, pc = v => (v / TW * 100).toFixed(2) + '%', pv = v => (v / TH * 100).toFixed(2) + '%';
+    const mName = MONTHS[+ym.slice(5) - 1].slice(0, 3);
+    const todayPct = el / D * 100;
+    traj = `<div class="traj${over ? ' over' : ''}">
+      <div class="tj-plot">
+        <svg viewBox="0 0 ${TW} ${TH}" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="tjg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--spark-fill)"/><stop offset="1" style="stop-color:var(--spark-fill);stop-opacity:0"/></linearGradient></defs>
+          ${B ? `<line class="tj-b" x1="0" x2="${TW}" y1="${Y(B).toFixed(1)}" y2="${Y(B).toFixed(1)}" vector-effect="non-scaling-stroke"/>` : ''}
+          <path d="${curve} L${lastX.toFixed(1)} ${TH} L0 ${TH} Z" fill="url(#tjg)"/>
+          ${showProj ? `<path class="tj-p" d="M${lastX.toFixed(1)} ${lastY.toFixed(1)} L${TW} ${Y(projected).toFixed(1)}" vector-effect="non-scaling-stroke"/>` : ''}
+          <path class="tj-l" d="${curve}" vector-effect="non-scaling-stroke"/>
+        </svg>
+        ${B ? `<span class="tj-bl num" style="top:${pv(Y(B))}">Budget ${yen(B)}</span>` : ''}
+        <i class="tj-now" style="left:${pc(lastX)};top:${pv(lastY)}"></i>
+        ${showProj ? `<i class="tj-end" style="left:100%;top:${pv(Y(projected))}"></i><span class="tj-el num" style="top:${pv(Y(projected))}">${yen(projected)}<small>at this pace</small></span>` : ''}
+      </div>
+      <div class="tj-x num"><span>${mName} 1</span>${showProj && todayPct > 14 && todayPct < 80 ? `<span class="tj-t" style="left:${todayPct.toFixed(1)}%">Today</span>` : ''}<span>${mName} ${D}</span></div>
+    </div>`;
+  }
   // Background wash from the month's category mix (largest categories get the biggest glows)
   const WASH_AT = [[88, 8], [10, 95], [95, 92], [40, -10], [60, 110], [-5, 30]];
   const mix = byCat(spend).filter(c => c[1] > 0).slice(0, 6);
@@ -2344,14 +2404,11 @@ function renderOverview() {
     <div class="spend-top"><span class="label">Spent in ${esc(MONTHS[+ym.slice(5) - 1])}</span>${pill ? `<span class="pill num"${cTot ? ` title="Compared with ${esc(W.long)}: ${esc(yen(prevSame))}"` : ''}>${cTot ? pill : esc(pill)}</span>` : ''}</div>
     <div class="big num" aria-label="${esc(yen(total))}"><small>¥</small>${Math.round(total).toLocaleString('en-US')}</div>
     ${bmeter}
-    <svg class="spark" viewBox="0 0 300 66" preserveAspectRatio="none" aria-hidden="true">
-      <defs><linearGradient id="sg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--spark-fill)"/><stop offset="1" style="stop-color:var(--spark-fill);stop-opacity:0"/></linearGradient></defs>
-      ${pace}${area ? `<path d="${area}" fill="url(#sg)"/>` : ''}${line ? `<path d="${line}" stroke="var(--spark)" stroke-width="2" fill="none" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>` : ''}
-    </svg>
+    ${traj}
     <div class="spend-foot">
       <div><span>${todayTotal === null ? 'Top-ups' : 'Today'}</span><b class="num">${todayTotal === null ? yen(sum(xfer)) : yen(todayTotal)}</b></div>
       ${perDayLeft ? `<div><span>Left per day</span><b class="num">${yen(perDayLeft)}</b></div>` : W.ok ? `<div><span>${esc(W.short)}</span><b class="num">${yen(prevSame)}</b></div>` : `<div><span>Last month</span><b class="num">${prev ? yen(prev) : '—'}</b></div>`}
-      <div><span>${el && el < D ? 'Month-end pace' : 'Month total'}</span><b class="num${B && projected > B ? ' over' : ''}">${yen(projected)}</b></div>
+      ${WK ? `<div><span>This week</span><b class="num">${yen(WK.cur)}</b></div>` : `<div><span>${el && el < D ? 'Month-end pace' : 'Month total'}</span><b class="num${B && projected > B ? ' over' : ''}">${yen(projected)}</b></div>`}
     </div>`;
 
   // Average tile
