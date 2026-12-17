@@ -657,6 +657,9 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.025em}
 .day-h em{font-style:normal;font-weight:500;color:var(--ink-3);font-size:12.5px}
 .day-h span:last-child{font-size:13px;color:var(--ink-2);font-weight:600}
 .recent .day-h:first-of-type{padding-top:2px}
+.recent .rscroll{max-height:440px;overflow-y:auto;overscroll-behavior:contain;margin:0 -8px;padding:0 8px 4px;scrollbar-width:thin;-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
+.recent .rscroll.at-end{-webkit-mask-image:none;mask-image:none}
+.recent .rscroll .day-h{position:sticky;top:0;z-index:2;background:var(--card)}
 .ledger{padding:8px 14px 12px}
 .ledger .day-h{border-top:1px solid var(--line);margin-top:8px}
 .ledger .day-h:first-child{border-top:0;margin-top:0}
@@ -2018,7 +2021,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-16.72';
+const BUILD = '2026-12-17.73';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -2530,10 +2533,13 @@ function renderOverview() {
   }
 
   // Recent
-  const recent = all.slice().sort((a, b) => sortKey(b).localeCompare(sortKey(a))).slice(0, 6);
+  // Scrolls inside the tile. Day totals count every expense that day, not only the rows drawn.
+  const recent = all.slice().sort((a, b) => sortKey(b).localeCompare(sortKey(a))).slice(0, 40);
+  const rTot = new Map(); all.forEach(e => { if (isSpend(e)) rTot.set(e.date, (rTot.get(e.date) || 0) + (+e.amount || 0)); });
   $('#t-recent').innerHTML = `
     <div class="tile-h"><h2>Recent</h2><button class="link" data-go="ledger">See all</button></div>
-    ${recent.length ? routeHTML(recent, true) : `<div class="empty"><b>Nothing logged in ${esc(monthLabel(ym))}</b>Tap Add expense, or send Claude a receipt.</div>`}`;
+    ${recent.length ? `<div class="rscroll">${routeHTML(recent, true, rTot)}</div>` : `<div class="empty"><b>Nothing logged in ${esc(monthLabel(ym))}</b>Tap Add expense, or send Claude a receipt.</div>`}`;
+  { const rs = $('#t-recent .rscroll'); if (rs) requestAnimationFrame(() => rs.classList.toggle('at-end', rs.scrollTop + rs.clientHeight >= rs.scrollHeight - 4)); }
 
   // Methods: three views of the same data, drawn as payment cards
   const allMethods = groupBy(spend, e => e.method || 'Not recorded');
@@ -2825,6 +2831,8 @@ function routeHTML(list, dayHeads, totals) {
   }).join('');
 }
 
+// Recent: drop the bottom fade once the list is scrolled to its end
+document.addEventListener('scroll', ev => { const t = ev.target; if (t.classList && t.classList.contains('rscroll')) t.classList.toggle('at-end', t.scrollTop + t.clientHeight >= t.scrollHeight - 4); }, true);
 /* ---------- chart ---------- */
 let chartGroups = [];
 function niceStep(v) { const p = Math.pow(10, Math.floor(Math.log10(v))); const n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; }
