@@ -354,6 +354,11 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .bcat .track i{display:block;height:100%;border-radius:6px}
 .bcat .yen-in{grid-column:2;grid-row:1/4;height:38px}
 .p-note{color:var(--ink-3);font-size:12.5px;margin:4px 0 14px}
+.b-total{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:16px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.b-total[hidden]{display:none}
+.b-total label b{display:block;font-size:13.5px;font-weight:600}
+.b-total label small{font-size:12px;color:var(--ink-3)}
+.b-over{margin:12px 0 0}
 .budget-grid{grid-template-rows:auto 1fr}
 .b-cats-card{grid-column:2;grid-row:1 / span 2}
 .fixed-card{grid-column:1;grid-row:2;align-self:start}
@@ -1336,9 +1341,14 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
       <div class="budget-grid">
         <article class="card tile">
           <h2>Monthly budget</h2>
-          <p class="p-note">The sum of your category limits on the right. Fixed costs like rent are tracked separately and never count against it. Top-ups never count either.</p>
+          <p class="p-note" id="b-note"></p>
           <div class="stat-big num" id="b-monthly-v" style="margin:2px 0 0"></div>
           <div class="kv" id="b-summary"></div>
+          <div class="b-total" id="b-total" hidden>
+            <label for="b-total-in"><b id="b-total-l"></b><small>Fixed costs included</small></label>
+            <div class="yen-in"><span>¥</span><input id="b-total-in" inputmode="numeric" placeholder="No total" autocomplete="off"></div>
+          </div>
+          <p class="p-note b-over" id="b-over" hidden></p>
         </article>
         <article class="card tile b-cats-card">
           <div class="tile-h"><h2>By category</h2><span class="sub" id="b-month"></span></div>
@@ -2021,7 +2031,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-27.75';
+const BUILD = '2026-12-27.76';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -2139,6 +2149,8 @@ function rebuild() {
   const b = S.local.budget || base.budget || DEFAULT_BUDGET;
   const cats0 = { ...(b.categories || {}) };
   S.budget = { monthly: Object.values(cats0).reduce((a, v) => a + (+v || 0), 0), categories: cats0 };
+  const totals0 = (Array.isArray(b.totals) ? b.totals : []).filter(t => t && /^\d{4}-\d{2}$/.test(t.from)).map(t => ({ from: t.from, amount: Math.max(Math.round(+t.amount || 0), 0), ...(t.categories && typeof t.categories === 'object' ? { categories: { ...t.categories } } : {}) })).sort((x, y) => x.from.localeCompare(y.from));
+  if (totals0.length) S.budget.totals = totals0;
   const changes = Object.keys(S.local.edits).length + S.local.deleted.length + (S.local.budget ? 1 : 0) + (S.local.recurring ? 1 : 0) + (S.local.balances ? Object.keys(S.local.balances).length : 0);
   $('#store-info').textContent = changes ? `${changes} change${changes === 1 ? '' : 's'} not saved ${SRV.cloud ? 'online' : 'in data.js'} yet` : `${base.expenses.length} entries ${SRV.cloud ? 'saved online' : 'in data.js'}`;
 }
@@ -2203,11 +2215,20 @@ async function importFile(file) {
 }
 
 /* ---------- derived ---------- */
-/* The monthly budget is the sum of the category limits. Fixed costs sit outside it:
-   they are tracked (real amount once charged, rule amount or estimate before that)
-   but never count against the budget or the daily pace. */
+/* A month's budget is either
+   - a total that includes fixed costs (S.budget.totals: [{from: 'YYYY-MM', amount, categories?}], the latest one
+     that has started applies; amount 0 ends it; categories are its own limits, else the shared ones): fixed costs come off first and the rest is for day-to-day spending; or
+   - without a total, the sum of the category limits, with fixed costs outside it.
+   Fixed costs use the real amount once charged, the rule amount or estimate before that. They never count
+   against the daily pace. B is always the day-to-day budget; total is 0 when the month has none. */
+const budgetEntry = ym => (S.budget.totals || []).filter(x => x.from <= ym).pop();
+const budgetTotal = ym => budgetEntry(ym)?.amount || 0;
+const limitsFor = ym => budgetEntry(ym)?.categories || S.budget.categories || {};
+const limitSum = ym => Object.values(limitsFor(ym)).reduce((a, v) => a + (+v || 0), 0);
+// The Budgets page can step ahead to a planned budget; the other pages stop at this month
+const lastMonth = () => { const now = ymOf(todayJST()), f = (S.budget.totals || []).slice(-1)[0]?.from; return S.view === 'budgets' && f > now ? f : now; };
 function budgetPlan(ym) {
-  const B = Number(S.budget.monthly) || 0, parts = [];
+  const parts = [];
   S.rules.forEach(r => {
     const d = ruleDate(r, ym);
     if (!r.start || d < r.start || (r.end && d > r.end) || (r.skip || []).includes(ym)) return;
@@ -2215,8 +2236,9 @@ function budgetPlan(ym) {
     const it = S.items.find(e => e.id === id);
     parts.push({ r, date: d, amount: it ? it.amount : Math.round(+r.amount || 0), charged: !!it, estimate: it ? !!it.estimate : !!r.estimate });
   });
-  const fixed = sum(parts);
-  return { B, parts, fixed, charged: sum(parts.filter(x => x.charged)), flex: B };
+  const fixed = sum(parts), total = budgetTotal(ym);
+  const B = total ? Math.max(total - fixed, 0) : limitSum(ym);
+  return { B, total, parts, fixed, charged: sum(parts.filter(x => x.charged)), flex: B };
 }
 function monthItems(ym) { return S.items.filter(e => e.date && ymOf(e.date) === ym); }
 function sum(list) { return list.reduce((a, e) => a + (Number(e.amount) || 0), 0); }
@@ -2248,12 +2270,13 @@ function render() {
 function renderNav() {
   document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-current', b.dataset.view === S.view ? 'page' : 'false'));
   ['overview', 'ledger', 'budgets'].forEach(v => { $('#v-' + v).hidden = v !== S.view; });
+  if (S.month > lastMonth()) S.month = lastMonth();
   const ym = S.month || ymOf(todayJST());
   $('#eyebrow').textContent = S.view === 'ledger' ? 'Search, filter and edit everything you have logged' : S.view === 'budgets' ? 'Limits for day-to-day spending, and the costs that repeat' : '';
   $('#title').textContent = S.view === 'ledger' ? 'Every expense' : monthLabel(ym);
   $('#stepper').hidden = S.view === 'ledger';
   $('#m-label').textContent = monthLabel(ym);
-  $('#m-next').disabled = ym >= ymOf(todayJST());
+  $('#m-next').disabled = ym >= lastMonth();
   $('#add-top').hidden = !S.canWrite; $('#add-bar').hidden = !S.canWrite;
   $('#customize').hidden = S.view !== 'overview';
   if (S.view !== 'overview' && S.editing_layout) S.editing_layout = false;
@@ -2394,7 +2417,7 @@ function renderOverview() {
   const perDayLeft = B && isNow && hLeft > 0 ? hLeft / hDaysLeft : 0;
   const hState = !B ? '' : total > B ? 'bad' : isNow && el && total > hExp * 1.05 ? 'warn' : 'ok';
   const hSay = !B ? '' : total > B ? `${yen(total - B)} over budget` : hState === 'warn' ? `${yen(total - hExp)} ahead of pace` : isNow ? (total < hExp * 0.95 ? `${yen(hExp - total)} under pace` : 'On pace') : 'Inside budget';
-  const dayTxt = el ? `Day ${el} of ${D}` : `${D} days`, fixTxt = plan.fixed ? `fixed costs of ${yen(plan.fixed)} kept apart` : '';
+  const dayTxt = el ? `Day ${el} of ${D}` : `${D} days`, fixTxt = plan.total ? `${yen(plan.total)} minus ${yen(plan.fixed)} fixed costs` : plan.fixed ? `fixed costs of ${yen(plan.fixed)} kept apart` : '';
   const bmeter = B ? `<div class="bmeter ${hState}">
       <div class="bm-track" role="meter" aria-valuemin="0" aria-valuemax="${Math.round(B)}" aria-valuenow="${Math.round(Math.min(total, B))}" aria-label="Budget used: ${esc(yen(total))} of ${esc(yen(B))}">
         <i class="bm-fill" style="width:${Math.min(total / B * 100, 100).toFixed(1)}%"></i>${hState === 'warn' ? `<i class="bm-ahead" style="left:${(hExp / B * 100).toFixed(1)}%;width:${((Math.min(total, B) - hExp) / B * 100).toFixed(1)}%" title="${esc(yen(total - hExp))} ahead of an even pace"></i>` : ''}${isNow && el ? `<i class="bm-pace" style="left:${Math.min(el / D * 100, 100).toFixed(1)}%" title="Where an even pace would be today"></i>` : ''}
@@ -2509,7 +2532,7 @@ function renderOverview() {
     $('#t-cats').innerHTML = `<div class="tile-h"><h2>Categories</h2></div><div class="empty"><b>No spending this month</b>Categories appear once you add an expense.</div>`;
   } else {
     // Full-height column: each category is a slice of 100% of day-to-day spending, largest on top.
-    const lims = S.budget.categories || {};
+    const lims = limitsFor(ym);
     const prevCat = new Map(byCat(daily.filter(e => inWin(e, W.prev))));
     const segs = cats.map(([c, v]) => {
       const p = v / total, big = p >= 0.12;
@@ -2844,12 +2867,11 @@ function drawChart() {
   const wrap = $('#chart'), svg = $('#chart-svg');
   const W = wrap.clientWidth || 640, H = wrap.clientHeight || 260;
   const ym = S.month || ymOf(todayJST());
-  const B = Number(S.budget.monthly) || 0;
   const today = todayJST();
   let groups = [], ref = 0, refLabel = '', ref2 = 0, ref2Label = '';
   // Left per day: the rest of this month's budget spread over the days left (today included)
   const leftPerDay = (() => {
-    const tm = ymOf(today), f = budgetPlan(tm).flex; if (!B || f <= 0) return 0;
+    const tm = ymOf(today), f = budgetPlan(tm).flex; if (f <= 0) return 0;
     const spent = sum(monthItems(tm).filter(isDaily)), D = dim(tm), dl = D - (+today.slice(8)) + 1;
     return Math.max((f - spent) / dl, 0);
   })();
@@ -2865,7 +2887,7 @@ function drawChart() {
     }
     $('#wk-label').textContent = ws === thisMon ? 'This week' : ws === addDays(thisMon, -7) ? 'Last week' : shortDay(ws) + ' – ' + shortDay(we);
     $('#wk-next').disabled = ws >= thisMon;
-    { const f = budgetPlan(ymOf(ws)).flex; if (B && f > 0) { ref = f / dim(ymOf(ws)); refLabel = 'Daily budget ' + yen(ref); } }
+    { const f = budgetPlan(ymOf(ws)).flex; if (f > 0) { ref = f / dim(ymOf(ws)); refLabel = 'Daily budget ' + yen(ref); } }
     if (leftPerDay && we >= today && ws <= today) { ref2 = leftPerDay; ref2Label = 'Left per day ' + yen(ref2); }
     const wt = S.items.filter(e => isDaily(e) && e.date >= ws && e.date <= we);
     $('#act-sub').textContent = yen(sum(wt)) + ' spent ' + shortDay(ws) + ' – ' + shortDay(we) + '. Fixed costs not shown.';
@@ -2875,7 +2897,7 @@ function drawChart() {
       const date = ym + '-' + pad(d);
       groups.push({ key: date, label: String(d), long: dayLabel(date), items: S.items.filter(e => e.date === date && isDaily(e)), today: date === today });
     }
-    { const f = budgetPlan(ym).flex; if (B && f > 0) { ref = f / D; refLabel = 'Daily budget ' + yen(ref); } }
+    { const f = budgetPlan(ym).flex; if (f > 0) { ref = f / D; refLabel = 'Daily budget ' + yen(ref); } }
     if (leftPerDay && ym === ymOf(today)) { ref2 = leftPerDay; ref2Label = 'Left per day ' + yen(ref2); }
     $('#act-sub').textContent = 'Day-to-day spending in ' + monthLabel(ym) + '. Tap a bar for the exact amount.';
   } else {
@@ -2883,7 +2905,7 @@ function drawChart() {
       const m = addMonths(ym, -k);
       groups.push({ key: m, label: monthShort(m), long: monthLabel(m), items: monthItems(m).filter(isSpend), today: m === ymOf(today) });
     }
-    if (B) { ref = B; refLabel = 'Budget ' + yen(B); }
+    { const p = budgetPlan(ym), b = p.total || p.B; if (b) { ref = b; refLabel = 'Budget ' + yen(b); } }
     $('#act-sub').textContent = 'Monthly spending over the last 6 months. Tap a bar for the exact amount.';
   }
   // Category chips (like the heatmap): the chips list what's in view, picking one narrows every bar to that category
@@ -3065,15 +3087,33 @@ function renderBudgets() {
   const spend = monthItems(ym).filter(isDaily);
   const cats = new Map(byCat(spend));
   $('#b-month').textContent = 'Spent in ' + monthLabel(ym) + ', fixed costs not counted';
+  if (S.budgetDirty && S.budgetYm !== ym) return saveBudgets(true);   // the month changed before the last edit was saved
   if (!S.budgetDirty) fillBudgetInputs();
-  const B = Number(S.budget.monthly) || 0, total = sum(spend);
   renderFixed();
-  const plan = budgetPlan(ym), daily = sum(spend.filter(isDaily));
-  $('#b-monthly-v').textContent = B ? yen(B) : 'No limits set';
-  $('#b-summary').innerHTML = `<div><span>Spent this month</span><b class="num">${yen(daily)}</b></div><div><span>Left</span><b class="num">${B ? yen(B - daily) : '—'}</b></div><div><span>Fixed costs, not counted</span><b class="num">${yen(plan.fixed)}</b></div>`;
+  const plan = budgetPlan(ym), daily = sum(spend);
+  $('#b-note').textContent = plan.total
+    ? 'Covers everything in the month. Fixed costs like rent come off first, and the rest is for day-to-day spending. Top-ups never count.'
+    : 'The sum of your category limits. Fixed costs like rent are tracked separately and never count against it. Top-ups never count either.';
+  $('#b-monthly-v').textContent = plan.total || plan.B ? yen(plan.total || plan.B) : 'No limits set';
+  const kv = (k, v) => `<div><span>${k}</span><b class="num">${v}</b></div>`, left = plan.B || plan.total ? yen(plan.B - daily) : '—';
+  $('#b-summary').innerHTML = plan.total
+    ? kv('Fixed costs', yen(plan.fixed)) + kv('For day-to-day spending', yen(plan.B)) + kv('Spent this month', yen(daily)) + kv('Left', left)
+    : kv('Spent this month', yen(daily)) + kv('Left', left) + kv('Fixed costs, not counted', yen(plan.fixed));
+  // The total that applies now or is due to start. Its limits warning uses the first month it covers.
+  const last = (S.budget.totals || []).slice(-1)[0];
+  $('#b-total').hidden = !last;
+  $('#b-over').hidden = true;
+  if (last) {
+    const now = ymOf(todayJST()), at = last.from > now ? last.from : now, p = budgetPlan(at), lims = limitSum(at);
+    $('#b-total-l').textContent = last.from > now ? 'From ' + monthLabel(last.from) : 'Monthly total';
+    if (p.total && lims > p.B) {
+      $('#b-over').hidden = false;
+      $('#b-over').textContent = `${monthLabel(at)} leaves ${yen(p.B)} after fixed costs. Your category limits add up to ${yen(lims)}, which is ${yen(lims - p.B)} more.`;
+    }
+  }
   CATS.forEach((c, i) => {
     const row = document.getElementById('bc-' + i); if (!row) return;
-    const spent = cats.get(c.id) || 0, lim = Number(S.budget.categories?.[c.id]) || 0;
+    const spent = cats.get(c.id) || 0, lim = Number(limitsFor(ym)[c.id]) || 0;
     const pct = lim ? spent / lim : 0;
     row.querySelector('.meta').innerHTML = `<span class="num">${yen(spent)} spent</span><span class="num" style="color:${lim && pct > 1 ? 'var(--danger)' : 'inherit'}">${lim ? Math.round(pct * 100) + '% of ' + yen(lim) : 'No limit'}</span>`;
     row.querySelector('.track i').style.width = Math.min(pct * 100, 100) + '%';
@@ -3105,12 +3145,28 @@ function buildBudgetRows() {
 const fmtInput = n => n ? Number(n).toLocaleString('en-US') : '';
 const parseYen = s => { const n = parseInt(String(s).replace(/[^\d]/g, ''), 10); return isNaN(n) ? 0 : n; };
 function fillBudgetInputs() {
+  S.budgetYm = S.month || ymOf(todayJST());
   const set = (el, v) => { if (el && el !== document.activeElement) el.value = fmtInput(v); };
-  CATS.forEach((c, i) => set(document.getElementById('b-cat-' + i), S.budget.categories?.[c.id]));
+  CATS.forEach((c, i) => set(document.getElementById('b-cat-' + i), limitsFor(S.budgetYm)[c.id]));
+  set($('#b-total-in'), (S.budget.totals || []).slice(-1)[0]?.amount);
+}
+/* A new total starts this month (or when the planned one does), so past months keep theirs. */
+function nextTotals(amount) {
+  const list = S.budget.totals || [], last = list[list.length - 1];
+  if (!last || last.amount === amount) return list;
+  const now = ymOf(todayJST()), from = last.from > now ? last.from : now;
+  const kept = list.filter(t => t.from !== from);
+  return [...kept, { ...last, from, amount }];   // 0 is kept, so the field stays and the month goes back to the category limits
 }
 function saveBudgets(quiet) {
-  const body = { monthly: 0, categories: {}, updatedAt: new Date().toISOString() };
-  CATS.forEach((c, i) => { const v = parseYen(document.getElementById('b-cat-' + i).value); if (v) { body.categories[c.id] = v; body.monthly += v; } });
+  // The limits on screen belong to the month shown: a budget with its own limits keeps them apart from the shared ones
+  const limits = {}, own = budgetEntry(S.budgetYm || ymOf(todayJST()));
+  CATS.forEach((c, i) => { const v = parseYen(document.getElementById('b-cat-' + i).value); if (v) limits[c.id] = v; });
+  if (own?.categories) own.categories = limits;
+  const categories = own?.categories ? S.budget.categories : limits;
+  const body = { monthly: Object.values(categories).reduce((a, v) => a + (+v || 0), 0), categories, updatedAt: new Date().toISOString() };
+  const totals = nextTotals(parseYen($('#b-total-in').value));
+  if (totals.length) body.totals = totals;
   S.local.budget = body; S.budgetDirty = false;
   const ok = saveLocal();
   rebuild(); render();
