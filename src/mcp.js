@@ -2,7 +2,7 @@
 // Desktop, mobile, Claude Code) can add expenses without ever seeing a key.
 //   /.well-known/oauth-protected-resource[/mcp]  -> where to sign in (RFC 9728)
 //   /.well-known/oauth-authorization-server      -> OAuth metadata (RFC 8414)
-//   POST /oauth/register  -> Dynamic Client Registration (RFC 7591); only Claude's callback or a loopback redirect
+//   POST /oauth/register  -> Dynamic Client Registration (RFC 7591); only Claude's or Muse's callback, or a loopback redirect
 //   /oauth/authorize      -> Kakeibo passcode page; issues a 5-minute code (PKCE S256 required)
 //   POST /oauth/token     -> code or refresh token -> 1 h access token + rotating 90-day refresh token
 //   POST /mcp             -> Streamable HTTP (JSON replies). Tools: add_expenses, list_recent, edit_expense, delete_expense.
@@ -22,10 +22,11 @@ const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods
 const cj = (code, obj, extra = {}) => new Response(JSON.stringify(obj), { status: code, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS, ...extra } });
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-const CLAUDE_CALLBACKS = ['https://claude.ai/api/mcp/auth_callback', 'https://claude.com/api/mcp/auth_callback'];
-// Claude's hosted callback, or a loopback redirect on any port (Claude Code)
+// Hosted callbacks, matched exactly: Claude, and Muse (Meta AI's agent)
+const HOSTED_CALLBACKS = ['https://claude.ai/api/mcp/auth_callback', 'https://claude.com/api/mcp/auth_callback', 'https://agent.meta.ai/api/hatch/oauth/callback'];
+// One of the hosted callbacks, or a loopback redirect on any port (Claude Code)
 function redirectAllowed(u) {
-  if (CLAUDE_CALLBACKS.includes(u)) return true;
+  if (HOSTED_CALLBACKS.includes(u)) return true;
   try { const x = new URL(u); return x.protocol === 'http:' && (x.hostname === 'localhost' || x.hostname === '127.0.0.1') && !x.username && !x.password; } catch (_) { return false; }
 }
 function redirectMatches(registered, given) {
@@ -60,7 +61,7 @@ export async function handleMcpRoutes(req, env, ctx, url) {
     if (req.method !== 'POST') return cj(405, { error: 'invalid_request' });
     const b = await req.json().catch(() => null);
     const uris = b && Array.isArray(b.redirect_uris) ? b.redirect_uris.map(String).slice(0, 5) : [];
-    if (!uris.length || !uris.every(redirectAllowed)) return cj(400, { error: 'invalid_redirect_uri', error_description: "Only Claude's callback or a loopback redirect is allowed." });
+    if (!uris.length || !uris.every(redirectAllowed)) return cj(400, { error: 'invalid_redirect_uri', error_description: "Only Claude's or Muse's callback, or a loopback redirect, is allowed." });
     const client = { client_id: 'kc_' + rand(18), client_name: String(b.client_name || 'Claude').replace(/[\u0000-\u001f<>]/g, '').slice(0, 60), redirect_uris: uris, at: new Date().toISOString() };
     await oauth(env).kput('client:' + client.client_id, client, CLIENT_TTL);
     return cj(201, { client_id: client.client_id, client_id_issued_at: Math.floor(Date.now() / 1000), client_name: client.client_name, redirect_uris: uris,
@@ -71,7 +72,7 @@ export async function handleMcpRoutes(req, env, ctx, url) {
 async function authorize(req, env, url) {
   const q = req.method === 'POST' ? Object.fromEntries((await req.formData().catch(() => new FormData())).entries()) : Object.fromEntries(url.searchParams);
   const client = q.client_id ? await oauth(env).kget('client:' + String(q.client_id)) : null;
-  if (!client) return page('This sign-in link is not valid. Remove the connector in Claude and add it again.', null, 400);
+  if (!client) return page('This sign-in link is not valid. Remove the connector in your assistant and add it again.', null, 400);
   const redirect = String(q.redirect_uri || (client.redirect_uris.length === 1 ? client.redirect_uris[0] : ''));
   if (!redirectMatches(client.redirect_uris, redirect)) return page('This sign-in link has an unknown return address.', null, 400);
   const back = (params) => { const u = new URL(redirect); for (const [k, v] of Object.entries(params)) if (v != null && v !== '') u.searchParams.set(k, v); u.searchParams.set('iss', url.origin); return new Response(null, { status: 302, headers: { Location: u.toString(), 'Cache-Control': 'no-store' } }); };
