@@ -665,7 +665,9 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.025em}
 .day-h em{font-style:normal;font-weight:500;color:var(--ink-3);font-size:12.5px}
 .day-h span:last-child{font-size:13px;color:var(--ink-2);font-weight:600}
 .recent .day-h:first-of-type{padding-top:2px}
-.recent .rscroll{max-height:440px;overflow-y:auto;overscroll-behavior:contain;margin:0 -8px;padding:0 8px 4px;scrollbar-width:thin;-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
+/* Recent scrolls inside the tile and fills whatever height the row gives it; a short fade marks more below */
+#t-recent{display:flex;flex-direction:column}
+.recent .rscroll{flex:1 1 440px;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -8px;padding:0 8px 4px;scrollbar-width:thin;-webkit-mask-image:linear-gradient(#000 calc(100% - 14px),rgba(0,0,0,.15));mask-image:linear-gradient(#000 calc(100% - 14px),rgba(0,0,0,.15))}
 .recent .rscroll.at-end{-webkit-mask-image:none;mask-image:none}
 .recent .rscroll .day-h{position:sticky;top:0;z-index:2;background:var(--card)}
 .ledger{padding:8px 14px 12px}
@@ -2036,7 +2038,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-27.77';
+const BUILD = '2026-12-27.78';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
