@@ -83,7 +83,7 @@ export function demoData(nowMs = Date.now()) {
   return {
     demo: true,
     currency: 'JPY', timezone: 'Asia/Tokyo',
-    budget: { monthly: 140000, categories: { 'Eating out': 48000, Groceries: 30000, Transport: 10000, 'Household supplies': 7000, Entertainment: 12000, Shopping: 18000, Health: 5000, Other: 10000 } },
+    budget: { monthly: 140000, categories: { 'Eating out': 48000, Groceries: 30000, Transport: 10000, 'Household supplies': 7000, Entertainment: 12000, Shopping: 18000, Health: 5000, Other: 10000 }, rollover: { on: true, from: today.slice(0, 7) } },
     balances: { [SUICA]: { amount: 4820, at: today + ' 00:00' }, [PAYPAY]: { amount: 6350, at: today + ' 00:00' }, [FAMI]: { amount: 2180, at: today + ' 00:00' }, [AUPAY]: { amount: 3940, at: today + ' 00:00' }, [SBUX]: { amount: 1260, at: today + ' 00:00' } },
     recurring: [
       rule('r-rent', '家賃', 'Bills & utilities', 118000, 27, SMBC, 'Monthly rent'),

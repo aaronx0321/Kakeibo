@@ -359,6 +359,9 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .b-total label b{display:block;font-size:13.5px;font-weight:600}
 .b-total label small{font-size:12px;color:var(--ink-3)}
 .b-over{margin:12px 0 0}
+.b-roll{margin-top:14px}
+.b-roll small{white-space:normal}
+.b-carry.good{color:var(--ok)}.b-carry.bad{color:var(--danger)}
 .budget-grid{grid-template-rows:auto 1fr}
 .b-cats-card{grid-column:2;grid-row:1 / span 2}
 .fixed-card{grid-column:1;grid-row:2;align-self:start}
@@ -1156,7 +1159,7 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
 .bmeter.ok .bm-say{color:color-mix(in srgb,var(--ok) 70%,var(--pine-ink))}
 .bmeter.warn .bm-say{color:color-mix(in srgb,var(--warn) 78%,var(--pine-ink))}
 .bmeter.bad .bm-say{color:color-mix(in srgb,var(--danger) 75%,var(--pine-ink))}
-.bm-sub{font-family:var(--font);font-size:12.5px;color:var(--pine-dim)}
+.bm-sub{font-family:var(--font);font-size:12.5px;color:var(--pine-dim);white-space:normal}
 .spend .spark{height:52px;margin:4px 0 2px}
 .spend-foot b.over{color:color-mix(in srgb,var(--warn) 70%,var(--pine-ink))}
 :root:not([data-theme="dark"]) .bmeter.ok .bm-say{color:var(--ok)}
@@ -1349,6 +1352,7 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
             <div class="yen-in"><span>¥</span><input id="b-total-in" inputmode="numeric" placeholder="No total" autocomplete="off"></div>
           </div>
           <p class="p-note b-over" id="b-over" hidden></p>
+          <label class="repeat b-roll"><input type="checkbox" id="b-roll"><span><b>Roll over to the next month</b><small class="num" id="b-roll-s"></small></span></label>
         </article>
         <article class="card tile b-cats-card">
           <div class="tile-h"><h2>By category</h2><span class="sub" id="b-month"></span></div>
@@ -1638,6 +1642,7 @@ const S = {
    Changes made in this browser live in localStorage and are layered on top:
    edits/additions by id, deletions as a list of ids, and the budget. */
 const LS_KEY = 'kakeibo.local.v1' + KS;
+const ROLLOVER_FROM = '2026-12';   // the first month logged in full
 const DEFAULT_BUDGET = { monthly: 0, categories: {} };
 function baseData() { const d = window.KAKEIBO_DATA || {}; return { expenses: Array.isArray(d.expenses) ? d.expenses : [], budget: d.budget || null, recurring: Array.isArray(d.recurring) ? d.recurring : [], balances: d.balances && typeof d.balances === 'object' ? d.balances : {} }; }
 function loadLocal() {
@@ -2031,7 +2036,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-27.76';
+const BUILD = '2026-12-27.77';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -2151,6 +2156,8 @@ function rebuild() {
   S.budget = { monthly: Object.values(cats0).reduce((a, v) => a + (+v || 0), 0), categories: cats0 };
   const totals0 = (Array.isArray(b.totals) ? b.totals : []).filter(t => t && /^\d{4}-\d{2}$/.test(t.from)).map(t => ({ from: t.from, amount: Math.max(Math.round(+t.amount || 0), 0), ...(t.categories && typeof t.categories === 'object' ? { categories: { ...t.categories } } : {}) })).sort((x, y) => x.from.localeCompare(y.from));
   if (totals0.length) S.budget.totals = totals0;
+  // On unless switched off. "from" is the first month whose leftover moves on; earlier months are too incomplete to count.
+  S.budget.rollover = { on: b.rollover?.on !== false, from: /^\d{4}-\d{2}$/.test(b.rollover?.from || '') ? b.rollover.from : ROLLOVER_FROM };
   const changes = Object.keys(S.local.edits).length + S.local.deleted.length + (S.local.budget ? 1 : 0) + (S.local.recurring ? 1 : 0) + (S.local.balances ? Object.keys(S.local.balances).length : 0);
   $('#store-info').textContent = changes ? `${changes} change${changes === 1 ? '' : 's'} not saved ${SRV.cloud ? 'online' : 'in data.js'} yet` : `${base.expenses.length} entries ${SRV.cloud ? 'saved online' : 'in data.js'}`;
 }
@@ -2220,7 +2227,10 @@ async function importFile(file) {
      that has started applies; amount 0 ends it; categories are its own limits, else the shared ones): fixed costs come off first and the rest is for day-to-day spending; or
    - without a total, the sum of the category limits, with fixed costs outside it.
    Fixed costs use the real amount once charged, the rule amount or estimate before that. They never count
-   against the daily pace. B is always the day-to-day budget; total is 0 when the month has none. */
+   against the daily pace. B is always the day-to-day budget; total is 0 when the month has none.
+   Rollover: what a month leaves (or overspends) moves into the next one, and on from there. base is the month's
+   own day-to-day budget, carry what came in, raw the two together. raw goes below zero when the overspend is
+   bigger than the month's budget; B stops at zero and the rest moves on. */
 const budgetEntry = ym => (S.budget.totals || []).filter(x => x.from <= ym).pop();
 const budgetTotal = ym => budgetEntry(ym)?.amount || 0;
 const limitsFor = ym => budgetEntry(ym)?.categories || S.budget.categories || {};
@@ -2237,8 +2247,16 @@ function budgetPlan(ym) {
     parts.push({ r, date: d, amount: it ? it.amount : Math.round(+r.amount || 0), charged: !!it, estimate: it ? !!it.estimate : !!r.estimate });
   });
   const fixed = sum(parts), total = budgetTotal(ym);
-  const B = total ? Math.max(total - fixed, 0) : limitSum(ym);
-  return { B, total, parts, fixed, charged: sum(parts.filter(x => x.charged)), flex: B };
+  const base = total ? total - fixed : limitSum(ym), set = !!total || base > 0;
+  const carry = set ? carryInto(ym) : 0, raw = base + carry, B = Math.max(raw, 0);
+  return { B, total, parts, fixed, charged: sum(parts.filter(x => x.charged)), flex: B, base, set, carry, raw };
+}
+// Before the previous month ends this is its leftover so far. A month without a budget passes nothing on.
+function carryInto(ym) {
+  const R = S.budget.rollover;
+  if (!R?.on || ym <= R.from) return 0;
+  const prev = addMonths(ym, -1), p = budgetPlan(prev);
+  return p.set ? p.raw - sum(monthItems(prev).filter(isDaily)) : 0;
 }
 function monthItems(ym) { return S.items.filter(e => e.date && ymOf(e.date) === ym); }
 function sum(list) { return list.reduce((a, e) => a + (Number(e.amount) || 0), 0); }
@@ -2418,13 +2436,17 @@ function renderOverview() {
   const hState = !B ? '' : total > B ? 'bad' : isNow && el && total > hExp * 1.05 ? 'warn' : 'ok';
   const hSay = !B ? '' : total > B ? `${yen(total - B)} over budget` : hState === 'warn' ? `${yen(total - hExp)} ahead of pace` : isNow ? (total < hExp * 0.95 ? `${yen(hExp - total)} under pace` : 'On pace') : 'Inside budget';
   const dayTxt = el ? `Day ${el} of ${D}` : `${D} days`, fixTxt = plan.total ? `${yen(plan.total)} minus ${yen(plan.fixed)} fixed costs` : plan.fixed ? `fixed costs of ${yen(plan.fixed)} kept apart` : '';
+  const pmName = MONTHS[+addMonths(ym, -1).slice(5) - 1];
+  const carryTxt = !plan.carry ? '' : plan.carry > 0 ? `${yen(plan.carry)} left over from ${pmName} added` : `${yen(-plan.carry)} overspent in ${pmName} taken off`;
+  const usedUp = plan.set && plan.raw <= 0;   // the overspend that came in is as big as this month's budget
   const bmeter = B ? `<div class="bmeter ${hState}">
       <div class="bm-track" role="meter" aria-valuemin="0" aria-valuemax="${Math.round(B)}" aria-valuenow="${Math.round(Math.min(total, B))}" aria-label="Budget used: ${esc(yen(total))} of ${esc(yen(B))}">
         <i class="bm-fill" style="width:${Math.min(total / B * 100, 100).toFixed(1)}%"></i>${hState === 'warn' ? `<i class="bm-ahead" style="left:${(hExp / B * 100).toFixed(1)}%;width:${((Math.min(total, B) - hExp) / B * 100).toFixed(1)}%" title="${esc(yen(total - hExp))} ahead of an even pace"></i>` : ''}${isNow && el ? `<i class="bm-pace" style="left:${Math.min(el / D * 100, 100).toFixed(1)}%" title="Where an even pace would be today"></i>` : ''}
       </div>
       <div class="bm-cap num"><span>${hLeft >= 0 ? `<b>${yen(hLeft)}</b> left of ${yen(B)}` : `<b>${yen(B)}</b> budget`}</span><span class="bm-say">${hSay}</span></div>
       <div class="bm-sub num">${dayTxt}${fixTxt ? ' · ' + fixTxt : ''}</div>
-    </div>` : `<div class="spend-meta num"><span>${dayTxt}</span>${plan.fixed ? `<span>Fixed costs of ${yen(plan.fixed)} not included</span>` : ''}</div>`;
+      ${carryTxt ? `<div class="bm-sub num">${carryTxt}</div>` : ''}
+    </div>` : `<div class="spend-meta num"><span>${dayTxt}</span>${plan.fixed ? `<span>Fixed costs of ${yen(plan.fixed)} not included</span>` : ''}</div>${usedUp && plan.carry < 0 ? `<div class="bm-sub num">Nothing left to spend. ${carryTxt}</div>` : ''}`;
   $('#t-spend').classList.toggle('washed', !!wash);
   $('#t-spend').innerHTML = (wash ? `<div class="wash" aria-hidden="true" style="background:${wash}"></div><div class="veil" aria-hidden="true"></div>` : '') + `
     <div class="spend-top"><span class="label">Spent in ${esc(MONTHS[+ym.slice(5) - 1])}</span>${pill ? `<span class="pill num"${cTot ? ` title="Compared with ${esc(W.long)}: ${esc(yen(prevSame))}"` : ''}>${cTot ? pill : esc(pill)}</span>` : ''}</div>
@@ -2491,7 +2513,7 @@ function renderOverview() {
   // Budget tile: fixed costs set aside first, then day-to-day spending against the rest
   const left = B - total;
   const expected = B && el ? B * el / D : 0;
-  let chip = '<span class="chip">Set a budget</span>';
+  let chip = usedUp ? '<span class="chip bad">Nothing left to spend</span>' : '<span class="chip">Set a budget</span>';
   if (BT) {
     if (total > B) chip = `<span class="chip bad">Over by ${yen(total - B)}</span>`;
     else if (el && total > expected * 1.05) chip = `<span class="chip warn">${yen(total - expected)} ahead of pace</span>`;
@@ -2514,12 +2536,12 @@ function renderOverview() {
   $('#t-budget').innerHTML = `
     <div class="label">Monthly budget</div>
     <div class="gauge">
-      <svg viewBox="14 14 172 150" role="img" aria-label="${BT ? yen(Math.abs(left)) + (left >= 0 ? ' left of ' : ' over ') + yen(BT) : 'No budget set'}">
+      <svg viewBox="14 14 172 150" role="img" aria-label="${BT ? yen(Math.abs(left)) + (left >= 0 ? ' left of ' : ' over ') + yen(BT) : usedUp ? 'Nothing left to spend' : 'No budget set'}">
         <path d="${arcD}" pathLength="100" fill="none" stroke="var(--card-3)" stroke-width="11" stroke-linecap="round"/>
         ${fill > 0.2 ? `<path d="${arcD}" pathLength="100" fill="none" stroke="${ringCol}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${fill.toFixed(2)} 100"/>` : ''}
         ${paceF ? `<circle cx="${px}" cy="${py}" r="2.6" fill="var(--ink)" opacity=".9"><title>Where an even pace would be today</title></circle>` : ''}
         <text class="g-v" x="100" y="90" text-anchor="middle" dominant-baseline="central">${BT ? yen(Math.abs(left)) : '—'}</text>
-        <text class="g-l" x="100" y="115" text-anchor="middle" dominant-baseline="central">${!BT ? 'No budget set' : left >= 0 ? 'left of ' + yen(BT) : 'over budget'}</text>
+        <text class="g-l" x="100" y="115" text-anchor="middle" dominant-baseline="central">${!BT ? (usedUp ? 'nothing left' : 'No budget set') : left >= 0 ? 'left of ' + yen(BT) : 'over budget'}</text>
         ${BT ? `<text class="g-p ${total > B ? 'bad' : el && total > expected * 1.05 ? 'warn' : 'ok'}" x="100" y="139" text-anchor="middle" dominant-baseline="central">${total > B ? 'Over by ' + yen(total - B) : el && total > expected * 1.05 ? 'Ahead of pace' : 'On track'}</text>` : ''}
         ${B && left > 0 && el ? `<text class="g-d" x="100" y="155" text-anchor="middle" dominant-baseline="central">${yen(left / daysLeft)} a day</text>` : ''}
       </svg>
@@ -2905,7 +2927,7 @@ function drawChart() {
       const m = addMonths(ym, -k);
       groups.push({ key: m, label: monthShort(m), long: monthLabel(m), items: monthItems(m).filter(isSpend), today: m === ymOf(today) });
     }
-    { const p = budgetPlan(ym), b = p.total || p.B; if (b) { ref = b; refLabel = 'Budget ' + yen(b); } }
+    { const p = budgetPlan(ym), b = p.total ? Math.max(p.total + p.carry, 0) : p.B; if (b) { ref = b; refLabel = 'Budget ' + yen(b); } }
     $('#act-sub').textContent = 'Monthly spending over the last 6 months. Tap a bar for the exact amount.';
   }
   // Category chips (like the heatmap): the chips list what's in view, picking one narrows every bar to that category
@@ -3094,21 +3116,30 @@ function renderBudgets() {
   $('#b-note').textContent = plan.total
     ? 'Covers everything in the month. Fixed costs like rent come off first, and the rest is for day-to-day spending. Top-ups never count.'
     : 'The sum of your category limits. Fixed costs like rent are tracked separately and never count against it. Top-ups never count either.';
-  $('#b-monthly-v').textContent = plan.total || plan.B ? yen(plan.total || plan.B) : 'No limits set';
-  const kv = (k, v) => `<div><span>${k}</span><b class="num">${v}</b></div>`, left = plan.B || plan.total ? yen(plan.B - daily) : '—';
+  $('#b-monthly-v').textContent = plan.set ? yen(plan.total || plan.B) : 'No limits set';
+  const kv = (k, v) => `<div><span>${k}</span><b class="num">${v}</b></div>`, left = plan.set ? yen(plan.raw - daily) : '—';
+  const now = ymOf(todayJST()), pm = addMonths(ym, -1), moName = m => MONTHS[+m.slice(5) - 1];
+  const signed = v => `<span class="b-carry ${v < 0 ? 'bad' : 'good'}">${v > 0 ? '+' : ''}${yen(v)}</span>`;
+  const carryRow = plan.carry ? kv(`${plan.carry > 0 ? 'Left over from' : 'Overspent in'} ${moName(pm)}${pm >= now ? ' so far' : ''}`, signed(plan.carry)) : '';
   $('#b-summary').innerHTML = plan.total
-    ? kv('Fixed costs', yen(plan.fixed)) + kv('For day-to-day spending', yen(plan.B)) + kv('Spent this month', yen(daily)) + kv('Left', left)
-    : kv('Spent this month', yen(daily)) + kv('Left', left) + kv('Fixed costs, not counted', yen(plan.fixed));
+    ? kv('Fixed costs', yen(-plan.fixed)) + carryRow + kv('For day-to-day spending', yen(plan.raw)) + kv('Spent this month', yen(daily)) + kv('Left', left)
+    : (carryRow ? kv('Category limits', yen(plan.base)) + carryRow : '') + kv('Spent this month', yen(daily)) + kv('Left', left) + kv('Fixed costs, not counted', yen(plan.fixed));
+  // What this month hands to the next one, next to the switch that controls it
+  const out = plan.set ? plan.raw - daily : 0, R = S.budget.rollover, to = moName(addMonths(ym, 1));
+  $('#b-roll-s').textContent = !R.on ? 'Off: every month starts with its own budget only'
+    : ym > now || ym < R.from || !plan.set || !out ? 'Money left is added to the next month, overspending is taken off it'
+    : ym < now ? (out > 0 ? `${yen(out)} left was added to ${to}` : `${yen(-out)} overspent was taken off ${to}`)
+    : out > 0 ? `${yen(out)} left so far, added to ${to} at month end` : `${yen(-out)} overspent so far, taken off ${to}`;
   // The total that applies now or is due to start. Its limits warning uses the first month it covers.
   const last = (S.budget.totals || []).slice(-1)[0];
   $('#b-total').hidden = !last;
   $('#b-over').hidden = true;
   if (last) {
-    const now = ymOf(todayJST()), at = last.from > now ? last.from : now, p = budgetPlan(at), lims = limitSum(at);
+    const at = last.from > now ? last.from : now, p = budgetPlan(at), lims = limitSum(at);
     $('#b-total-l').textContent = last.from > now ? 'From ' + monthLabel(last.from) : 'Monthly total';
     if (p.total && lims > p.B) {
       $('#b-over').hidden = false;
-      $('#b-over').textContent = `${monthLabel(at)} leaves ${yen(p.B)} after fixed costs. Your category limits add up to ${yen(lims)}, which is ${yen(lims - p.B)} more.`;
+      $('#b-over').textContent = `${monthLabel(at)} leaves ${yen(p.B)} after fixed costs${p.carry < 0 ? ' and the overspend before it' : ''}. Your category limits add up to ${yen(lims)}, which is ${yen(lims - p.B)} more.`;
     }
   }
   CATS.forEach((c, i) => {
@@ -3148,6 +3179,7 @@ function fillBudgetInputs() {
   S.budgetYm = S.month || ymOf(todayJST());
   const set = (el, v) => { if (el && el !== document.activeElement) el.value = fmtInput(v); };
   CATS.forEach((c, i) => set(document.getElementById('b-cat-' + i), limitsFor(S.budgetYm)[c.id]));
+  $('#b-roll').checked = S.budget.rollover.on;
   set($('#b-total-in'), (S.budget.totals || []).slice(-1)[0]?.amount);
 }
 /* A new total starts this month (or when the planned one does), so past months keep theirs. */
@@ -3164,7 +3196,7 @@ function saveBudgets(quiet) {
   CATS.forEach((c, i) => { const v = parseYen(document.getElementById('b-cat-' + i).value); if (v) limits[c.id] = v; });
   if (own?.categories) own.categories = limits;
   const categories = own?.categories ? S.budget.categories : limits;
-  const body = { monthly: Object.values(categories).reduce((a, v) => a + (+v || 0), 0), categories, updatedAt: new Date().toISOString() };
+  const body = { monthly: Object.values(categories).reduce((a, v) => a + (+v || 0), 0), categories, rollover: { ...S.budget.rollover, on: $('#b-roll').checked }, updatedAt: new Date().toISOString() };
   const totals = nextTotals(parseYen($('#b-total-in').value));
   if (totals.length) body.totals = totals;
   S.local.budget = body; S.budgetDirty = false;
