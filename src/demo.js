@@ -79,11 +79,12 @@ export function demoData(nowMs = Date.now()) {
       .forEach((e, i) => expenses.push({ id: `d${date.replace(/-/g, '')}-${pad(i + 1)}`, date, ...e }));
   }
   const s = iso(start), on = n => iso(new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), n)));
+  const nextMonth = iso(new Date(Date.UTC(jst.getUTCFullYear(), jst.getUTCMonth() + 1, 1))).slice(0, 7);
   const rule = (id, merchant, category, amount, day, method, note = '', estimate = false) => ({ id, merchant, category, amount, day, start: on(day), end: null, method, note, ...(estimate ? { estimate: true } : {}) });
   return {
     demo: true,
     currency: 'JPY', timezone: 'Asia/Tokyo',
-    budget: { monthly: 140000, categories: { 'Eating out': 48000, Groceries: 30000, Transport: 10000, 'Household supplies': 7000, Entertainment: 12000, Shopping: 18000, Health: 5000, Other: 10000 }, rollover: { on: true, from: today.slice(0, 7) } },
+    budget: { monthly: 140000, categories: { 'Eating out': 48000, Groceries: 30000, Transport: 10000, 'Household supplies': 7000, Entertainment: 12000, Shopping: 18000, Health: 5000, Other: 10000 }, rollover: { on: true, from: today.slice(0, 7) }, planned: [{ id: 'p-lens', name: 'Camera lens', amount: 32000, month: nextMonth, category: 'Shopping', note: '35mm f/1.8' }] },
     balances: { [SUICA]: { amount: 4820, at: today + ' 00:00' }, [PAYPAY]: { amount: 6350, at: today + ' 00:00' }, [FAMI]: { amount: 2180, at: today + ' 00:00' }, [AUPAY]: { amount: 3940, at: today + ' 00:00' }, [SBUX]: { amount: 1260, at: today + ' 00:00' } },
     recurring: [
       rule('r-rent', '家賃', 'Bills & utilities', 118000, 27, SMBC, 'Monthly rent'),

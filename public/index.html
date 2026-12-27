@@ -362,14 +362,19 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
 .b-roll{margin-top:14px}
 .b-roll small{white-space:normal}
 .b-carry.good{color:var(--ok)}.b-carry.bad{color:var(--danger)}
-.budget-grid{grid-template-rows:auto 1fr}
-.b-cats-card{grid-column:2;grid-row:1 / span 2}
-.fixed-card{grid-column:1;grid-row:2;align-self:start}
+.budget-grid{grid-template-rows:auto auto 1fr}
+.b-cats-card{grid-column:2;grid-row:1 / span 3}
+.plan-card{grid-column:1;grid-row:2;align-self:start}
+.fixed-card{grid-column:1;grid-row:3;align-self:start}
+.row.plan.done .who b,.row.plan.done .val{color:var(--ink-2)}
+.f-hint{margin:0;white-space:normal;line-height:1.45;font-size:12.5px;color:var(--ink-3)}
+.f-hint b{color:var(--ink);font-weight:600}
+.f-hint.bad{color:var(--danger)}
 .bleg{display:flex;flex-direction:column;gap:3px;margin-top:8px;font-size:12px;color:var(--ink-3)}
 .bleg span{display:flex;align-items:center;gap:6px;white-space:nowrap;min-width:0}
 .bleg i{width:8px;height:8px;border-radius:2px;flex:none}
 .bleg b{font-weight:600;color:var(--ink-2)}
-.fixed-card .tile-h .btn{height:34px;padding:0 12px;font-size:12.5px}
+.fixed-card .tile-h .btn,.plan-card .tile-h .btn{height:34px;padding:0 12px;font-size:12.5px}
 .fx-empty{color:var(--ink-3);font-size:13px;padding:6px 0 4px;margin:0}
 .rep{width:11px;height:11px;flex:none;opacity:.85}
 .repeat{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card-2);cursor:pointer}
@@ -540,7 +545,7 @@ h2{font-family:var(--display);font-size:15px;font-weight:600;margin:0;letter-spa
   .brand span:last-child,.nav button span,.side-foot .sync span{display:none}
   .nav button{justify-content:center;padding:11px}
   .spend{grid-column:span 12}.avg,.budget{grid-column:span 6}
-  .budget-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.budget-grid>.b-cats-card,.budget-grid>.fixed-card{grid-column:auto;grid-row:auto}
+  .budget-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:none}.budget-grid>.b-cats-card,.budget-grid>.plan-card,.budget-grid>.fixed-card{grid-column:auto;grid-row:auto}
 }
 @media (max-width:640px){
   .app{display:block}
@@ -658,8 +663,8 @@ h1{font-size:34px;font-weight:700;letter-spacing:-.025em}
 .row .who small .rep{vertical-align:-1px;margin-right:4px}
 .row .val small{margin-top:1px}
 .row:hover{background:color-mix(in srgb,var(--card-2) 80%,transparent)}
-.row.fixed::before{left:56px}
-.fixed-card .row .who small{flex-wrap:wrap;row-gap:1px}.fixed-card .row .who small>.m-cat{flex-basis:100%}.fixed-card .row .who small>.m-cat+span{margin-left:0;padding-left:0}.fixed-card .row .who small>.m-cat+span::before{display:none}
+.row.fixed::before,.row.plan::before{left:56px}
+:is(.fixed-card,.plan-card) .row .who small{flex-wrap:wrap;row-gap:1px}:is(.fixed-card,.plan-card) .row .who small>.m-cat{flex-basis:100%}:is(.fixed-card,.plan-card) .row .who small>.m-cat+span{margin-left:0;padding-left:0}:is(.fixed-card,.plan-card) .row .who small>.m-cat+span::before{display:none}
 .day-h{text-transform:none;letter-spacing:-.005em;font-size:13.5px;color:var(--ink);padding:18px 8px 6px 4px}
 .day-h span:first-child{display:flex;align-items:baseline;gap:8px}
 .day-h em{font-style:normal;font-weight:500;color:var(--ink-3);font-size:12.5px}
@@ -1356,6 +1361,10 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
           <p class="p-note b-over" id="b-over" hidden></p>
           <label class="repeat b-roll"><input type="checkbox" id="b-roll"><span><b>Roll over to the next month</b><small class="num" id="b-roll-s"></small></span></label>
         </article>
+        <article class="card tile plan-card">
+          <div class="tile-h"><div><h2>Planned purchases</h2><div class="sub num" id="pl-sub"></div></div><button class="btn" id="pl-add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add plan</button></div>
+          <div id="pl-list"></div>
+        </article>
         <article class="card tile b-cats-card">
           <div class="tile-h"><h2>By category</h2><span class="sub" id="b-month"></span></div>
           <div id="b-cats"></div>
@@ -1392,13 +1401,15 @@ body::after{content:"";position:fixed;left:0;right:0;top:0;height:env(safe-area-
     <div class="sheet-h"><h2 id="sheet-title">Add expense</h2><button type="button" class="icon-btn" id="sheet-x" aria-label="Close">×</button></div>
     <div class="seg" id="f-kind" style="align-self:center"><button type="button" data-kind="expense" aria-pressed="true">Expense</button><button type="button" data-kind="transfer" aria-pressed="false">Top-up</button></div>
     <label class="amount"><span>¥</span><input id="f-amount" inputmode="numeric" placeholder="0" autocomplete="off" aria-label="Amount in yen"></label>
-    <div class="field"><span class="f-lab"><label for="f-merchant">Merchant</label><button type="button" id="f-logo-l" hidden>Upload logo</button></span><div class="mrow"><button type="button" class="lg-btn" id="f-logo" hidden></button><input id="f-merchant" list="dl-merchants" placeholder="e.g. FamilyMart" autocomplete="off"></div></div>
+    <div class="field"><span class="f-lab"><label for="f-merchant" id="f-merchant-l">Merchant</label><button type="button" id="f-logo-l" hidden>Upload logo</button></span><div class="mrow"><button type="button" class="lg-btn" id="f-logo" hidden></button><input id="f-merchant" list="dl-merchants" placeholder="e.g. FamilyMart" autocomplete="off"></div></div>
     <div class="field" id="f-cat-wrap"><span>Category</span><div class="chips" id="f-cats"></div></div>
-    <div class="row2">
+    <div class="field" id="f-month-wrap" hidden><span id="f-month-l">Take it from</span><div class="chips" id="f-months" role="group" aria-labelledby="f-month-l" style="--c:var(--citrus)"></div><p class="f-hint num" id="f-month-h"></p></div>
+    <div class="field" id="f-plan-wrap" hidden><span id="f-plan-l">Planned purchase</span><div class="chips" id="f-plans" role="group" aria-labelledby="f-plan-l"></div></div>
+    <div class="row2" id="f-when">
       <label class="field"><span id="f-date-l">Date</span><span class="date-box"><input type="date" id="f-date"></span></label>
       <label class="field" id="f-time-wrap"><span>Time</span><input type="text" id="f-time" inputmode="numeric" placeholder="e.g. 18:30" maxlength="8" autocomplete="off"></label>
     </div>
-    <div class="field"><span id="f-method-l">Payment method</span><div class="pm-pick" id="pm-method" role="radiogroup" aria-labelledby="f-method-l"></div><input id="f-method" class="pm-other" list="dl-methods" placeholder="Name of the card or app" autocomplete="off" aria-label="Other payment method" hidden></div>
+    <div class="field" id="f-method-wrap"><span id="f-method-l">Payment method</span><div class="pm-pick" id="pm-method" role="radiogroup" aria-labelledby="f-method-l"></div><input id="f-method" class="pm-other" list="dl-methods" placeholder="Name of the card or app" autocomplete="off" aria-label="Other payment method" hidden></div>
     <div class="field" id="f-to-wrap" hidden><span id="f-to-l">Top up to</span><div class="pm-pick" id="pm-to" role="radiogroup" aria-labelledby="f-to-l"></div><input id="f-to" class="pm-other" list="dl-wallets" placeholder="Name of the prepaid or IC card" autocomplete="off" aria-label="Other card to top up" hidden></div>
     <label class="field"><span>Details</span><input id="f-note" placeholder="Optional" autocomplete="off"></label>
     <label class="repeat" id="f-repeat-wrap"><input type="checkbox" id="f-repeat"><span><b>Repeat every month</b><small>Logged automatically on this day each month, like rent or a subscription</small></span></label>
@@ -1627,7 +1638,7 @@ const dayLabel = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { w
 const mondayOf = d => { const t = new Date(d + 'T00:00:00Z'); const wd = (t.getUTCDay() + 6) % 7; return addDays(d, -wd); };
 const shortDay = d => new Date(d + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const isSpend = e => e.kind !== 'transfer';
-const isDaily = e => isSpend(e) && !e.recurring;
+const isDaily = e => isSpend(e) && !e.recurring && !e.planned;   // fixed costs and planned purchases are kept apart
 const FIXED_COL = 'var(--citrus)';
 const sortKey = e => (e.date || '') + ' ' + (e.time || '99:99') + ' ' + (e.createdAt || '');
 
@@ -2038,7 +2049,7 @@ function cardToLedger(k) {
    every change is written into data.js: re-read data.js (so entries Claude added are kept),
    layer this browser's changes on top, save, then clear the browser layer. */
 // Bump on every release: the app compares it with the server copy to know when to reload.
-const BUILD = '2026-12-27.78';
+const BUILD = '2026-12-28.79';
 async function newBuildAvailable() {
   try {
     const t = await (await fetch('./?build-check=' + Date.now(), { cache: 'no-store' })).text();
@@ -2160,6 +2171,10 @@ function rebuild() {
   if (totals0.length) S.budget.totals = totals0;
   // On unless switched off. "from" is the first month whose leftover moves on; earlier months are too incomplete to count.
   S.budget.rollover = { on: b.rollover?.on !== false, from: /^\d{4}-\d{2}$/.test(b.rollover?.from || '') ? b.rollover.from : ROLLOVER_FROM };
+  // Planned purchases: {id, name, amount, month, category, note, bought}. bought = the id of the expense that settled it
+  const planned = (Array.isArray(b.planned) ? b.planned : []).filter(p => p && p.id && +p.amount > 0 && /^\d{4}-\d{2}$/.test(p.month)).map(p => ({ ...p, amount: Math.round(+p.amount) }));
+  if (planned.length) S.budget.planned = planned;
+  planned.forEach(p => { const e = planItem(p); if (e) e.planned = p.id; });
   const changes = Object.keys(S.local.edits).length + S.local.deleted.length + (S.local.budget ? 1 : 0) + (S.local.recurring ? 1 : 0) + (S.local.balances ? Object.keys(S.local.balances).length : 0);
   $('#store-info').textContent = changes ? `${changes} change${changes === 1 ? '' : 's'} not saved ${SRV.cloud ? 'online' : 'in data.js'} yet` : `${base.expenses.length} entries ${SRV.cloud ? 'saved online' : 'in data.js'}`;
 }
@@ -2231,14 +2246,21 @@ async function importFile(file) {
    Fixed costs use the real amount once charged, the rule amount or estimate before that. They never count
    against the daily pace. B is always the day-to-day budget; total is 0 when the month has none.
    Rollover: what a month leaves (or overspends) moves into the next one, and on from there. base is the month's
-   own day-to-day budget, carry what came in, raw the two together. raw goes below zero when the overspend is
-   bigger than the month's budget; B stops at zero and the rest moves on. */
+   own day-to-day budget, carry what came in, raw the two together less planned purchases. raw goes below zero when
+   those or the overspend are bigger than the month's budget; B stops at zero and the rest moves on. */
 const budgetEntry = ym => (S.budget.totals || []).filter(x => x.from <= ym).pop();
 const budgetTotal = ym => budgetEntry(ym)?.amount || 0;
 const limitsFor = ym => budgetEntry(ym)?.categories || S.budget.categories || {};
 const limitSum = ym => Object.values(limitsFor(ym)).reduce((a, v) => a + (+v || 0), 0);
 // The Budgets page can step ahead to a planned budget; the other pages stop at this month
-const lastMonth = () => { const now = ymOf(todayJST()), f = (S.budget.totals || []).slice(-1)[0]?.from; return S.view === 'budgets' && f > now ? f : now; };
+const lastMonth = () => { const now = ymOf(todayJST()); return S.view === 'budgets' ? [now, (S.budget.totals || []).slice(-1)[0]?.from || now, ...plans().map(planMonth)].sort().pop() : now; };
+/* Planned purchases: money kept back for something to buy later. It comes off its month's day-to-day budget as soon
+   as it is planned. Once an expense is linked to it, the real amount and month apply instead, and that expense stays
+   out of the daily pace and category limits. A plan whose month ends without a purchase moves to the current month. */
+const plans = () => S.budget.planned || [];
+const planItem = p => p.bought ? S.items.find(e => e.id === p.bought && isSpend(e) && !e.recurring) : undefined;
+const planMonth = p => { const e = planItem(p), now = ymOf(todayJST()); return e ? ymOf(e.date) : p.month > now ? p.month : now; };
+const plansIn = ym => plans().filter(p => planMonth(p) === ym).map(p => { const e = planItem(p); return { p, e, amount: e ? e.amount : p.amount }; });
 function budgetPlan(ym) {
   const parts = [];
   S.rules.forEach(r => {
@@ -2250,14 +2272,17 @@ function budgetPlan(ym) {
   });
   const fixed = sum(parts), total = budgetTotal(ym);
   const base = total ? total - fixed : limitSum(ym), set = !!total || base > 0;
-  const carry = set ? carryInto(ym) : 0, raw = base + carry, B = Math.max(raw, 0);
-  return { B, total, parts, fixed, charged: sum(parts.filter(x => x.charged)), flex: B, base, set, carry, raw };
+  const plannedIn = plansIn(ym), planned = sum(plannedIn);
+  const carry = set ? carryInto(ym) : 0, raw = base + carry - planned, B = Math.max(raw, 0);
+  return { B, planned, plannedIn, total, parts, fixed, charged: sum(parts.filter(x => x.charged)), flex: B, base, set, carry, raw };
 }
-// Before the previous month ends this is its leftover so far. A month without a budget passes nothing on.
+// Before the previous month ends this is its leftover so far. A month that hasn't started has no leftover yet, but
+// plans bigger than its budget already count against the next one. A month without a budget passes nothing on.
 function carryInto(ym) {
   const R = S.budget.rollover;
   if (!R?.on || ym <= R.from) return 0;
   const prev = addMonths(ym, -1), p = budgetPlan(prev);
+  if (p.set && prev > ymOf(todayJST())) return Math.min(p.raw, 0);
   return p.set ? p.raw - sum(monthItems(prev).filter(isDaily)) : 0;
 }
 function monthItems(ym) { return S.items.filter(e => e.date && ymOf(e.date) === ym); }
@@ -2440,7 +2465,8 @@ function renderOverview() {
   const dayTxt = el ? `Day ${el} of ${D}` : `${D} days`, fixTxt = plan.total ? `${yen(plan.total)} minus ${yen(plan.fixed)} fixed costs` : plan.fixed ? `fixed costs of ${yen(plan.fixed)} kept apart` : '';
   const pmName = MONTHS[+addMonths(ym, -1).slice(5) - 1];
   const carryTxt = !plan.carry ? '' : plan.carry > 0 ? `${yen(plan.carry)} left over from ${pmName} added` : `${yen(-plan.carry)} overspent in ${pmName} taken off`;
-  const usedUp = plan.set && plan.raw <= 0;   // the overspend that came in is as big as this month's budget
+  const planTxt = !plan.planned ? '' : `${yen(plan.planned)} set aside for ${plan.plannedIn.length === 1 ? esc(plan.plannedIn[0].p.name) : plan.plannedIn.length + ' planned purchases'}`;
+  const usedUp = plan.set && plan.raw <= 0;   // the overspend that came in and the plans are as big as this month's budget
   const bmeter = B ? `<div class="bmeter ${hState}">
       <div class="bm-track" role="meter" aria-valuemin="0" aria-valuemax="${Math.round(B)}" aria-valuenow="${Math.round(Math.min(total, B))}" aria-label="Budget used: ${esc(yen(total))} of ${esc(yen(B))}">
         <i class="bm-fill" style="width:${Math.min(total / B * 100, 100).toFixed(1)}%"></i>${hState === 'warn' ? `<i class="bm-ahead" style="left:${(hExp / B * 100).toFixed(1)}%;width:${((Math.min(total, B) - hExp) / B * 100).toFixed(1)}%" title="${esc(yen(total - hExp))} ahead of an even pace"></i>` : ''}${isNow && el ? `<i class="bm-pace" style="left:${Math.min(el / D * 100, 100).toFixed(1)}%" title="Where an even pace would be today"></i>` : ''}
@@ -2448,7 +2474,8 @@ function renderOverview() {
       <div class="bm-cap num"><span>${hLeft >= 0 ? `<b>${yen(hLeft)}</b> left of ${yen(B)}` : `<b>${yen(B)}</b> budget`}</span><span class="bm-say">${hSay}</span></div>
       <div class="bm-sub num">${dayTxt}${fixTxt ? ' · ' + fixTxt : ''}</div>
       ${carryTxt ? `<div class="bm-sub num">${carryTxt}</div>` : ''}
-    </div>` : `<div class="spend-meta num"><span>${dayTxt}</span>${plan.fixed ? `<span>Fixed costs of ${yen(plan.fixed)} not included</span>` : ''}</div>${usedUp && plan.carry < 0 ? `<div class="bm-sub num">Nothing left to spend. ${carryTxt}</div>` : ''}`;
+      ${planTxt ? `<div class="bm-sub num">${planTxt}</div>` : ''}
+    </div>` : `<div class="spend-meta num"><span>${dayTxt}</span>${plan.fixed ? `<span>Fixed costs of ${yen(plan.fixed)} not included</span>` : ''}</div>${usedUp && (plan.carry < 0 || planTxt) ? `<div class="bm-sub num">Nothing left to spend. ${[carryTxt, planTxt].filter(Boolean).join(' · ')}</div>` : ''}`;
   $('#t-spend').classList.toggle('washed', !!wash);
   $('#t-spend').innerHTML = (wash ? `<div class="wash" aria-hidden="true" style="background:${wash}"></div><div class="veil" aria-hidden="true"></div>` : '') + `
     <div class="spend-top"><span class="label">Spent in ${esc(MONTHS[+ym.slice(5) - 1])}</span>${pill ? `<span class="pill num"${cTot ? ` title="Compared with ${esc(W.long)}: ${esc(yen(prevSame))}"` : ''}>${cTot ? pill : esc(pill)}</span>` : ''}</div>
@@ -2859,6 +2886,7 @@ function rowHTML(e, withDate = true, prev = null, pos = '') {
   const c = stopColor(e);
   const meta = [`<span class="m-cat">${esc(xfer ? 'Top-up' : (e.category || 'Other'))}</span>`];
   if (e.recurring) meta.push(`<span>${REP}${e.estimate ? 'Estimate' : 'Monthly'}</span>`);
+  if (e.planned) meta.push('<span>Planned</span>');
   if (e.method) meta.push(`<span>${esc(e.method)}</span>`);
   if (e.note) meta.push(`<span>${esc(e.note)}</span>`);
   const when = withDate ? whenLabel(e, true) : '';
@@ -2929,7 +2957,7 @@ function drawChart() {
       const m = addMonths(ym, -k);
       groups.push({ key: m, label: monthShort(m), long: monthLabel(m), items: monthItems(m).filter(isSpend), today: m === ymOf(today) });
     }
-    { const p = budgetPlan(ym), b = p.total ? Math.max(p.total + p.carry, 0) : p.B; if (b) { ref = b; refLabel = 'Budget ' + yen(b); } }
+    { const p = budgetPlan(ym), b = p.set ? Math.max((p.total || p.base) + p.carry, 0) : 0; if (b) { ref = b; refLabel = 'Budget ' + yen(b); } }
     $('#act-sub').textContent = 'Monthly spending over the last 6 months. Tap a bar for the exact amount.';
   }
   // Category chips (like the heatmap): the chips list what's in view, picking one narrows every bar to that category
@@ -3113,19 +3141,21 @@ function renderBudgets() {
   $('#b-month').textContent = 'Spent in ' + monthLabel(ym) + ', fixed costs not counted';
   if (S.budgetDirty && S.budgetYm !== ym) return saveBudgets(true);   // the month changed before the last edit was saved
   if (!S.budgetDirty) fillBudgetInputs();
-  renderFixed();
+  renderFixed(); renderPlans(ym);
   const plan = budgetPlan(ym), daily = sum(spend);
   $('#b-note').textContent = plan.total
-    ? 'Covers everything in the month. Fixed costs like rent come off first, and the rest is for day-to-day spending. Top-ups never count.'
-    : 'The sum of your category limits. Fixed costs like rent are tracked separately and never count against it. Top-ups never count either.';
+    ? 'Covers everything in the month. Fixed costs like rent and planned purchases come off first, and the rest is for day-to-day spending. Top-ups never count.'
+    : 'The sum of your category limits. Fixed costs like rent are tracked separately and never count against it. '
+      + (plan.planned ? 'Planned purchases come off it first. ' : '') + 'Top-ups never count either.';
   $('#b-monthly-v').textContent = plan.set ? yen(plan.total || plan.B) : 'No limits set';
   const kv = (k, v) => `<div><span>${k}</span><b class="num">${v}</b></div>`, left = plan.set ? yen(plan.raw - daily) : '—';
   const now = ymOf(todayJST()), pm = addMonths(ym, -1), moName = m => MONTHS[+m.slice(5) - 1];
   const signed = v => `<span class="b-carry ${v < 0 ? 'bad' : 'good'}">${v > 0 ? '+' : ''}${yen(v)}</span>`;
   const carryRow = plan.carry ? kv(`${plan.carry > 0 ? 'Left over from' : 'Overspent in'} ${moName(pm)}${pm >= now ? ' so far' : ''}`, signed(plan.carry)) : '';
+  const planRow = plan.planned ? kv('Planned purchases', yen(-plan.planned)) : '';
   $('#b-summary').innerHTML = plan.total
-    ? kv('Fixed costs', yen(-plan.fixed)) + carryRow + kv('For day-to-day spending', yen(plan.raw)) + kv('Spent this month', yen(daily)) + kv('Left', left)
-    : (carryRow ? kv('Category limits', yen(plan.base)) + carryRow : '') + kv('Spent this month', yen(daily)) + kv('Left', left) + kv('Fixed costs, not counted', yen(plan.fixed));
+    ? kv('Fixed costs', yen(-plan.fixed)) + planRow + carryRow + kv('For day-to-day spending', yen(plan.raw)) + kv('Spent this month', yen(daily)) + kv('Left', left)
+    : (carryRow || planRow ? kv('Category limits', yen(plan.base)) + planRow + carryRow + kv('For day-to-day spending', yen(plan.raw)) : '') + kv('Spent this month', yen(daily)) + kv('Left', left) + kv('Fixed costs, not counted', yen(plan.fixed));
   // What this month hands to the next one, next to the switch that controls it
   const out = plan.set ? plan.raw - daily : 0, R = S.budget.rollover, to = moName(addMonths(ym, 1));
   $('#b-roll-s').textContent = !R.on ? 'Off: every month starts with its own budget only'
@@ -3141,7 +3171,7 @@ function renderBudgets() {
     $('#b-total-l').textContent = last.from > now ? 'From ' + monthLabel(last.from) : 'Monthly total';
     if (p.total && lims > p.B) {
       $('#b-over').hidden = false;
-      $('#b-over').textContent = `${monthLabel(at)} leaves ${yen(p.B)} after fixed costs${p.carry < 0 ? ' and the overspend before it' : ''}. Your category limits add up to ${yen(lims)}, which is ${yen(lims - p.B)} more.`;
+      $('#b-over').textContent = `${monthLabel(at)} leaves ${yen(p.B)} after fixed costs${p.planned ? (p.carry < 0 ? ', planned purchases' : ' and planned purchases') : ''}${p.carry < 0 ? ' and the overspend before it' : ''}. Your category limits add up to ${yen(lims)}, which is ${yen(lims - p.B)} more.`;
     }
   }
   CATS.forEach((c, i) => {
@@ -3165,6 +3195,18 @@ function renderFixed() {
     if (r.method) meta.push(`<span>${esc(r.method)}</span>`);
     return `<button class="row fixed" data-rule="${esc(r.id)}" style="--c:${catColor(r.category)}">${markHTML(r)}<div class="who"><b>${esc(r.merchant || 'Fixed cost')}</b><small>${meta.join('')}</small></div><div class="val num">${r.estimate ? '≈' : ''}${yen(r.amount)}<small>${nx ? 'Next ' + esc(shortDay(nx)) : 'Ends'}</small></div></button>`;
   }).join('') : '<p class="fx-empty">Add a cost once and Orbit logs it for you every month on the same day.</p>';
+}
+function renderPlans(ym) {
+  const open = plans().filter(p => !planItem(p)).sort((a, b) => planMonth(a).localeCompare(planMonth(b)) || b.amount - a.amount);
+  const done = plansIn(ym).filter(x => x.e).sort((a, b) => sortKey(b.e).localeCompare(sortKey(a.e)));
+  $('#pl-add').hidden = !S.canWrite;
+  $('#pl-sub').textContent = open.length ? `${yen(sum(open))} set aside for ${open.length} item${open.length === 1 ? '' : 's'}` : 'Set money aside before you buy';
+  const row = (attr, cls, p, amount, meta, side) => `<button class="row plan${cls}" ${attr} style="--c:${catColor(p.category)}">${markHTML({ merchant: p.name, category: p.category })}<div class="who"><b>${esc(p.name)}</b><small><span class="m-cat">${esc(p.category || 'Other')}</span>${meta.map(t => `<span>${esc(t)}</span>`).join('')}</small></div><div class="val num">${yen(amount)}<small>${esc(side)}</small></div></button>`;
+  const moTxt = m => m.slice(0, 4) === todayJST().slice(0, 4) ? monthShort(m) : monthShort(m) + ' ' + m.slice(0, 4);
+  $('#pl-list').innerHTML = open.length || done.length
+    ? open.map(p => row(`data-plan="${esc(p.id)}"`, '', p, p.amount, [p.month < planMonth(p) ? `Moved from ${monthShort(p.month)}` : '', p.note].filter(Boolean), moTxt(planMonth(p)))).join('') +
+      done.map(({ p, e }) => row(`data-edit="${esc(e.id)}"`, ' done', p, e.amount, [`${yen(p.amount)} planned`], 'Bought ' + shortDay(e.date))).join('')
+    : '<p class="fx-empty">Add something you want to buy and the month you plan to buy it. Its price comes off that month\'s budget now, so it is there when you need it.</p>';
 }
 function buildBudgetRows() {
   $('#b-cats').innerHTML = CATS.map((c, i) => `
@@ -3201,6 +3243,7 @@ function saveBudgets(quiet) {
   const body = { monthly: Object.values(categories).reduce((a, v) => a + (+v || 0), 0), categories, rollover: { ...S.budget.rollover, on: $('#b-roll').checked }, updatedAt: new Date().toISOString() };
   const totals = nextTotals(parseYen($('#b-total-in').value));
   if (totals.length) body.totals = totals;
+  if (plans().length) body.planned = plans();
   S.local.budget = body; S.budgetDirty = false;
   const ok = saveLocal();
   rebuild(); render();
@@ -3220,26 +3263,100 @@ function setKind(k) {
   $('#f-merchant').placeholder = k === 'transfer' ? 'e.g. Suica top-up' : 'e.g. FamilyMart';
   $('#f-to-wrap').hidden = k !== 'transfer';
   $('#f-method-l').textContent = k === 'transfer' ? 'Paid from' : 'Payment method';
+  syncPlans();
 }
 // A new entry's title follows the Expense / Top-up switch
 function kindTitle() { if (!S.editing && S.sheetMode !== 'rule') $('#sheet-title').textContent = S.kind === 'transfer' ? 'Log top-up' : 'Add expense'; }
 function setCat(c) { S.cat = c; document.querySelectorAll('#f-cats button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cat === c))); if (!$('#f-logo').hidden) syncLogoBtn(); }
 function sheetMode(mode) {
   S.sheetMode = mode;
-  const rule = mode === 'rule';
-  $('#f-kind').hidden = rule;
+  const rule = mode === 'rule', pl = mode === 'plan';
+  $('#f-kind').hidden = rule || pl;
+  $('#f-when').hidden = $('#f-method-wrap').hidden = pl;
+  $('#f-month-wrap').hidden = !pl;
+  $('#f-merchant-l').textContent = pl ? 'What you want to buy' : 'Merchant';
+  if (pl) $('#f-merchant').placeholder = 'e.g. Camera lens';
+  $('#f-dup').hidden = true;
   $('#f-time-wrap').hidden = rule;
   $('#f-date-l').textContent = rule ? (S.editingRule ? 'Next charge' : 'First charge') : 'Date';
-  $('#f-repeat-wrap').hidden = rule || !!S.editing;
+  $('#f-repeat-wrap').hidden = rule || pl || !!S.editing;
   $('#f-repeat').checked = false;
   $('#f-est-wrap').hidden = !rule;
   $('#f-est').checked = rule && !!S.editingRule?.estimate;
   const r = !rule && S.editing?.recurring && S.rules.find(x => x.id === S.editing.recurring);
-  $('#f-info').hidden = !r;
+  $('#f-info').hidden = !r && !(pl && S.editingPlan);
+  $('#f-info-go').textContent = pl ? 'Log purchase' : 'Edit fixed cost';
+  if (pl) $('#f-info-t').textContent = 'Bought it? If the expense is already logged, open it and pick this plan there.';
+  syncPlans();
   if (r) $('#f-info-t').textContent = S.editing.estimate ? `Estimated bill. Enter the real amount when it arrives (${monthShort(ymOf(S.editing.date))} only).` : `Monthly fixed cost. Changes here only affect ${monthShort(ymOf(S.editing.date))}.`;
 }
+// The plan sheet: what, how much, and which month's budget it comes from
+function openPlanSheet(p) {
+  if (!S.canWrite) return;
+  const now = ymOf(todayJST());
+  S.editing = null; S.editingRule = null; S.editingPlan = p || null; S.planId = null; S.delArmed = false;
+  $('#sheet-title').textContent = p ? 'Edit plan' : 'Plan a purchase';
+  $('#f-amount').value = p ? Number(p.amount).toLocaleString('en-US') : '';
+  $('#f-merchant').value = p?.name || '';
+  $('#f-note').value = p?.note || '';
+  S.planYm = p ? planMonth(p) : S.month > now ? S.month : addMonths(now, 1);
+  setKind('expense'); setCat(p?.category || 'Shopping');
+  sheetMode('plan'); syncLogoBtn(); renderPlanMonths();
+  const del = $('#f-del'); del.hidden = !p; del.classList.remove('armed'); del.textContent = 'Remove';
+  $('#f-save').hidden = false; $('#f-err').hidden = true; openScrim('#scrim');
+  setTimeout(() => { if (!p && window.matchMedia('(pointer:fine)').matches) $('#f-amount').focus(); }, 30);
+}
+function renderPlanMonths() {
+  const now = ymOf(todayJST()), list = Array.from({ length: 12 }, (_, k) => addMonths(now, k));
+  if (!list.includes(S.planYm)) list.push(S.planYm);
+  $('#f-months').innerHTML = list.map(m => `<button type="button" data-pm="${m}" aria-pressed="${m === S.planYm}" aria-label="${monthLabel(m)}">${monthShort(m)}${m.slice(5) === '01' && m > now ? ` <span class="num">${m.slice(0, 4)}</span>` : ''}</button>`).join('');
+  planHint();
+}
+// What the plan does to that month. A later month leaves out rollover, which isn't known yet.
+function planHint() {
+  const ym = S.planYm, now = ymOf(todayJST()), plan = budgetPlan(ym), h = $('#f-month-h'), mo = MONTHS[+ym.slice(5) - 1];
+  const old = S.editingPlan && planMonth(S.editingPlan) === ym ? S.editingPlan.amount : 0;
+  const has = (ym === now ? plan.raw - sum(monthItems(ym).filter(isDaily)) : plan.raw - plan.carry) + old, amt = parseYen($('#f-amount').value), after = has - amt;
+  h.classList.toggle('bad', plan.set && amt > 0 && after < 0);
+  h.innerHTML = !plan.set ? `${mo} has no budget yet, so nothing can be taken off it.`
+    : !amt ? `${mo} has <b>${yen(has)}</b> ${ym === now ? 'left' : 'for day-to-day spending'}.`
+    : after < 0 ? `That is ${yen(-after)} more than ${mo} has ${ym === now ? 'left' : 'for day-to-day spending'}.`
+    : `Leaves <b>${yen(after)}</b> of ${yen(has)} for day-to-day spending in ${mo}.`;
+}
+function setPlanned(list) { const { planned, ...b } = S.budget; S.local.budget = { ...b, ...(list.length ? { planned: list } : {}), updatedAt: new Date().toISOString() }; }
+function savePlan(f) {
+  const old = S.editingPlan, p = { ...(old || { id: 'p' + Date.now().toString(36) }), ...f };
+  setPlanned(old ? plans().map(x => x.id === old.id ? p : x) : [...plans(), p]);
+  closeSheet(); commit(old ? 'Plan updated' : `${yen(p.amount)} set aside in ${MONTHS[+p.month.slice(5) - 1]}`);
+}
+function removePlan() {
+  const del = $('#f-del');
+  if (!S.delArmed) { S.delArmed = true; del.classList.add('armed'); del.textContent = 'Tap again to remove'; return; }
+  setPlanned(plans().filter(p => p.id !== S.editingPlan.id));
+  closeSheet(); commit('Plan removed. The money is back in the budget');
+}
+// In the expense sheet: the plans this expense could settle. Picking one on a new entry fills in what is still empty.
+function syncPlans() {
+  const list = S.sheetMode !== 'expense' || S.kind === 'transfer' || S.editing?.recurring ? [] : plans().filter(p => { const e = planItem(p); return !e || e.id === S.editing?.id; });
+  $('#f-plan-wrap').hidden = !list.length;
+  $('#f-plans').innerHTML = list.map(p => `<button type="button" data-plan-pick="${esc(p.id)}" style="--c:${catColor(p.category)}" aria-pressed="${p.id === S.planId}">${lineSym(p.category, 'sm')}${esc(p.name)} <span class="num">${yen(p.amount)}</span></button>`).join('');
+}
+function pickPlan(id) {
+  S.planId = S.planId === id ? null : id;
+  const p = plans().find(x => x.id === S.planId);
+  if (p && !S.editing) {
+    if (!$('#f-amount').value) $('#f-amount').value = p.amount.toLocaleString('en-US');
+    if (!$('#f-merchant').value.trim()) { $('#f-merchant').value = p.name; syncLogoBtn(); }
+    setCat(p.category || 'Shopping');
+  }
+  syncPlans();
+}
+function linkPlan(id, planId) {
+  if (!plans().some(p => (p.bought === id) !== (p.id === planId))) return;
+  setPlanned(plans().map(p => { const { bought, ...rest } = p; return p.id === planId ? { ...rest, bought: id } : bought && bought !== id ? p : rest; }));
+}
 function openRuleSheet(r) {
-  S.editing = null; S.editingRule = r || null; S.delArmed = false;
+  S.editing = null; S.editingPlan = null; S.planId = null; S.editingRule = r || null; S.delArmed = false;
   $('#sheet-title').textContent = r ? 'Edit fixed cost' : 'Add fixed cost';
   $('#f-amount').value = r ? Number(r.amount).toLocaleString('en-US') : '';
   $('#f-merchant').value = r?.merchant || '';
@@ -3255,7 +3372,8 @@ function openRuleSheet(r) {
 }
 function openSheet(e) {
   if (!S.canWrite && !e) return;
-  S.editing = e || null; S.editingRule = null; S.delArmed = false;
+  S.editing = e || null; S.editingRule = null; S.editingPlan = null; S.delArmed = false;
+  S.planId = e?.planned || null;
   $('#sheet-title').textContent = e ? (e.kind === 'transfer' ? 'Edit top-up' : 'Edit expense') : 'Add expense';
   $('#f-amount').value = e ? Number(e.amount).toLocaleString('en-US') : '';
   $('#f-merchant').value = e?.merchant || '';
@@ -3276,11 +3394,11 @@ function openSheet(e) {
   openScrim('#scrim');
   setTimeout(() => { if (!e && window.matchMedia('(pointer:fine)').matches) $('#f-amount').focus(); }, 30);
 }
-function closeSheet() { closeScrim('#scrim', () => { S.editing = null; S.editingRule = null; }); }
+function closeSheet() { closeScrim('#scrim', () => { S.editing = null; S.editingRule = null; S.editingPlan = null; }); }
 // ---- Upload a brand logo from the expense sheet ----
 const CAM = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 6v12M6 12h12"/></svg>';
 function syncLogoBtn() {
-  const m = $('#f-merchant').value.trim(), can = SRV.cloud && S.canWrite && !!m && $('#f-kind [aria-pressed="true"]')?.dataset.kind !== 'transfer';
+  const m = $('#f-merchant').value.trim(), can = SRV.cloud && S.canWrite && S.sheetMode !== 'plan' && !!m && $('#f-kind [aria-pressed="true"]')?.dataset.kind !== 'transfer';
   const btn = $('#f-logo'), lab = $('#f-logo-l');
   btn.hidden = lab.hidden = !can;
   if (!can) return;
@@ -3426,7 +3544,8 @@ function saveSheet(ev) {
   const errEl = $('#f-err');
   const fail = m => { errEl.textContent = m; errEl.hidden = false; };
   if (!amount) return fail('Enter an amount in yen.');
-  if (!merchant) return fail('Add where the money went.');
+  if (!merchant) return fail(S.sheetMode === 'plan' ? 'Add what you want to buy.' : 'Add where the money went.');
+  if (S.sheetMode === 'plan') return savePlan({ name: merchant, amount, month: S.planYm, category: S.cat, note: $('#f-note').value.trim() });
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return fail('Pick a date.');
   const time = parseTime($('#f-time').value);
   if (time === null && S.sheetMode !== 'rule') return fail('Enter the time as 18:30, or leave it empty.');
@@ -3441,6 +3560,7 @@ function saveSheet(ev) {
   const wasEdit = !!S.editing;
   S.local.edits[id] = rec;
   S.local.deleted = S.local.deleted.filter(x => x !== id);
+  linkPlan(id, S.kind === 'transfer' ? null : S.planId);
   closeSheet();
   if (!wasEdit && ymOf(date) !== S.month) S.month = ymOf(date);
   commit(wasEdit ? 'Changes saved' : 'Expense added');
@@ -3540,6 +3660,7 @@ function bind() {
     const ms = ev.target.closest('[data-msort]'); if (ms) { try { localStorage.setItem(MERCH_SORT_KEY, ms.dataset.msort); } catch (_) {} return renderMerchants(); }
     const mv = ev.target.closest('[data-mview]'); if (mv) { try { localStorage.setItem(METHODS_VIEW_KEY, mv.dataset.mview); } catch (_) {} return renderMethods(); }
     const ru = ev.target.closest('[data-rule]'); if (ru) { const r = S.rules.find(x => x.id === ru.dataset.rule); if (r) openRuleSheet(r); return; }
+    const pl = ev.target.closest('[data-plan]'); if (pl) { const p = plans().find(x => x.id === pl.dataset.plan); if (p) openPlanSheet(p); return; }
     const cl = ev.target.closest('[data-cd-ledger]'); if (cl) return cardToLedger(cl.dataset.cdLedger);
     if (ev.target.closest('.cd-balf')) return;
     const cd = ev.target.closest('[data-card]'); if (cd) return openCard(cd.dataset.card);
@@ -3665,9 +3786,12 @@ function bind() {
   $('#f-cats').addEventListener('click', ev => { const b = ev.target.closest('[data-cat]'); if (b) setCat(b.dataset.cat); });
   $('#f-kind').addEventListener('click', ev => { const b = ev.target.closest('[data-kind]'); if (b) { setKind(b.dataset.kind); kindTitle(); } });
   $('#f-time').addEventListener('blur', ev => { const t = parseTime(ev.target.value); if (t) ev.target.value = t; });
-  $('#f-amount').addEventListener('input', ev => { const v = parseYen(ev.target.value); ev.target.value = v ? v.toLocaleString('en-US') : ''; });
+  $('#f-amount').addEventListener('input', ev => { const v = parseYen(ev.target.value); ev.target.value = v ? v.toLocaleString('en-US') : ''; if (S.sheetMode === 'plan') planHint(); });
+  $('#pl-add').addEventListener('click', () => openPlanSheet());
+  $('#f-months').addEventListener('click', ev => { const b = ev.target.closest('[data-pm]'); if (b) { S.planYm = b.dataset.pm; renderPlanMonths(); } });
+  $('#f-plans').addEventListener('click', ev => { const b = ev.target.closest('[data-plan-pick]'); if (b) pickPlan(b.dataset.planPick); });
   $('#f-merchant').addEventListener('change', ev => {
-    if (S.editing) return;
+    if (S.editing || S.sheetMode === 'plan') return;
     const last = S.items.filter(e => e.merchant === ev.target.value.trim()).sort((a, b) => sortKey(b).localeCompare(sortKey(a)))[0];
     if (last) { if (last.kind !== 'transfer') setCat(last.category); setKind(last.kind === 'transfer' ? 'transfer' : 'expense'); if (!$('#f-method').value) $('#f-method').value = last.method || ''; syncPickers(); }
   });
@@ -3701,7 +3825,7 @@ function bind() {
   });
   // Coming up tile opens the fixed cost
   $('#t-upcoming').addEventListener('click', ev => { const b = ev.target.closest('[data-rule]'); if (b && !S.editing_layout) { const r = S.rules.find(x => x.id === b.dataset.rule); if (r) openRuleSheet(r); } });
-  $('#f-del').addEventListener('click', () => S.sheetMode === 'rule' ? stopRule() : deleteEntry());
+  $('#f-del').addEventListener('click', () => S.sheetMode === 'rule' ? stopRule() : S.sheetMode === 'plan' ? removePlan() : deleteEntry());
   $('#f-merchant').addEventListener('input', syncLogoBtn);
   $('#f-kind').addEventListener('click', syncLogoBtn);
   $('#f-logo').addEventListener('click', openLogoSheet);
@@ -3723,7 +3847,9 @@ function bind() {
   ['#lg-x', '#lg-cancel'].forEach(s => $(s).addEventListener('click', closeLogoSheet));
   $('#lg-scrim').addEventListener('click', ev => { if (ev.target.id === 'lg-scrim') closeLogoSheet(); });
   $('#fx-add').addEventListener('click', () => openRuleSheet());
-  $('#f-info-go').addEventListener('click', () => { const r = S.rules.find(x => x.id === S.editing?.recurring); if (r) openRuleSheet(r); });
+  $('#f-info-go').addEventListener('click', () => {
+    if (S.sheetMode === 'plan') { const p = S.editingPlan; openSheet(); $('#sheet').scrollTop = 0; return pickPlan(p.id); }
+    const r = S.rules.find(x => x.id === S.editing?.recurring); if (r) openRuleSheet(r); });
   $('#scrim').addEventListener('click', ev => { if (ev.target.id === 'scrim') closeSheet(); });
   document.addEventListener('keydown', ev => {
     if (ev.key === 'Escape' && !$('#lg-scrim').hidden) return closeLogoSheet();
